@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "642033457950",
+    "project_id": "finova-9be2f",
+    "storage_bucket": "finova-9be2f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:642033457950:android:b73c0d9c16845c20ddc70f",
+        "android_client_info": {
+          "package_name": "com.company.finova"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7dQv8FxwM5ioFJS7d5IW2v6qvyjN2qUM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
