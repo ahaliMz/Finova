@@ -16,10 +16,17 @@ class SavingsGoalsPage extends StatelessWidget {
       title: 'Savings Goals',
       subtitle: 'Track progress toward your financial targets',
       child: goals.isEmpty
-          ? _EmptyGoals(onAdd: () => _showAddGoalDialog(context, provider))
+          ? _EmptyGoals(
+              error: provider.error,
+              onAdd: () => _showAddGoalDialog(context, provider),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
               children: [
+                if (provider.error != null) ...[
+                  ErrorBanner(message: provider.error!),
+                  const SizedBox(height: 14),
+                ],
                 _OverallProgress(goals: goals),
                 const SizedBox(height: 18),
                 ...goals.map((g) => Padding(
@@ -28,9 +35,14 @@ class SavingsGoalsPage extends StatelessWidget {
                         goal: g,
                         onAddMoney: () => _showAddMoneyDialog(context, provider, g),
                         onDelete: () async {
-                          await provider.removeGoal(g['id']);
-                          if (!context.mounted) return;
-                          showFinovaMessage(context, '${g['name']} goal removed.');
+                          try {
+                            await provider.removeGoal(g['id'] as String);
+                            if (!context.mounted) return;
+                            showFinovaMessage(context, '${g['name']} goal removed.');
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            showFinovaMessage(context, 'Could not remove goal: $e');
+                          }
                         },
                       ),
                     )),
@@ -46,132 +58,229 @@ class SavingsGoalsPage extends StatelessWidget {
   }
 
   void _showAddGoalDialog(BuildContext context, TransactionProvider provider) {
-    final nameController = TextEditingController();
-    final targetController = TextEditingController();
-    String selectedIcon = 'savings';
-
-    final iconOptions = {
-      'savings': Icons.savings_rounded,
-      'home': Icons.home_rounded,
-      'car': Icons.directions_car_rounded,
-      'travel': Icons.flight_rounded,
-      'education': Icons.school_rounded,
-      'phone': Icons.phone_android_rounded,
-      'emergency': Icons.health_and_safety_rounded,
-      'other': Icons.star_rounded,
-    };
-
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('New Savings Goal', style: TextStyle(fontWeight: FontWeight.w800)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  decoration: InputDecoration(
-                    labelText: 'Goal name',
-                    hintText: 'e.g. Emergency Fund',
-                    filled: true,
-                    fillColor: FinovaColors.navySoft,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  ),
+      builder: (_) => _AddGoalDialog(provider: provider),
+    );
+  }
+
+  void _showAddMoneyDialog(
+    BuildContext context,
+    TransactionProvider provider,
+    Map<String, dynamic> goal,
+  ) {
+    showDialog(
+      context: context,
+      builder: (_) => _AddMoneyDialog(provider: provider, goal: goal),
+    );
+  }
+}
+
+class _AddGoalDialog extends StatefulWidget {
+  const _AddGoalDialog({required this.provider});
+
+  final TransactionProvider provider;
+
+  @override
+  State<_AddGoalDialog> createState() => _AddGoalDialogState();
+}
+
+class _AddGoalDialogState extends State<_AddGoalDialog> {
+  final _nameController = TextEditingController();
+  final _targetController = TextEditingController();
+  String _selectedIcon = 'savings';
+
+  static const _iconOptions = {
+    'savings': Icons.savings_rounded,
+    'home': Icons.home_rounded,
+    'car': Icons.directions_car_rounded,
+    'travel': Icons.flight_rounded,
+    'education': Icons.school_rounded,
+    'phone': Icons.phone_android_rounded,
+    'emergency': Icons.health_and_safety_rounded,
+    'other': Icons.star_rounded,
+  };
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _targetController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      showFinovaMessage(context, 'Please enter a goal name.');
+      return;
+    }
+    final target = double.tryParse(_targetController.text.trim());
+    if (target == null || target <= 0) {
+      showFinovaMessage(context, 'Please enter a valid positive target amount.');
+      return;
+    }
+    try {
+      await widget.provider.addGoal({
+        'name': name,
+        'target': target,
+        'saved': 0,
+        'icon': _selectedIcon,
+      });
+      if (!mounted) return;
+      Navigator.pop(context);
+      showFinovaMessage(context, 'Goal "$name" created!');
+    } catch (e) {
+      if (!mounted) return;
+      showFinovaMessage(context, 'Could not create goal: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('New Savings Goal', style: TextStyle(fontWeight: FontWeight.w800)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: 'Goal name',
+                hintText: 'e.g. Emergency Fund',
+                filled: true,
+                fillColor: FinovaColors.navySoft,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
                 ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: targetController,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: 'Target amount (৳)',
-                    prefixText: '৳ ',
-                    filled: true,
-                    fillColor: FinovaColors.navySoft,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: iconOptions.entries.map((e) {
-                    final isSelected = selectedIcon == e.key;
-                    return GestureDetector(
-                      onTap: () => setDialogState(() => selectedIcon = e.key),
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: isSelected ? FinovaColors.emerald.withValues(alpha: 0.15) : FinovaColors.navySoft,
-                          borderRadius: BorderRadius.circular(12),
-                          border: isSelected ? Border.all(color: FinovaColors.emerald, width: 2) : null,
-                        ),
-                        child: Icon(e.value, size: 20, color: isSelected ? FinovaColors.emerald : FinovaColors.muted),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            TextButton(
-              onPressed: () async {
-                final name = nameController.text.trim();
-                final target = double.tryParse(targetController.text.trim());
-                if (name.isEmpty || target == null || target <= 0) return;
-                await provider.addGoal({'name': name, 'target': target, 'saved': 0, 'icon': selectedIcon});
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                showFinovaMessage(ctx, 'Goal "$name" created!');
-              },
-              child: const Text('Create', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _targetController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Target amount (৳)',
+                prefixText: '৳ ',
+                filled: true,
+                fillColor: FinovaColors.navySoft,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _iconOptions.entries.map((e) {
+                final isSelected = _selectedIcon == e.key;
+                return GestureDetector(
+                  onTap: () => setState(() => _selectedIcon = e.key),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? FinovaColors.emerald.withValues(alpha: 0.15)
+                          : FinovaColors.navySoft,
+                      borderRadius: BorderRadius.circular(12),
+                      border: isSelected
+                          ? Border.all(color: FinovaColors.emerald, width: 2)
+                          : null,
+                    ),
+                    child: Icon(
+                      e.value,
+                      size: 20,
+                      color: isSelected ? FinovaColors.emerald : FinovaColors.muted,
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
           ],
         ),
       ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: _create,
+          child: const Text('Create', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ],
     );
   }
+}
 
-  void _showAddMoneyDialog(BuildContext context, TransactionProvider provider, Map<String, dynamic> goal) {
-    final controller = TextEditingController();
+class _AddMoneyDialog extends StatefulWidget {
+  const _AddMoneyDialog({required this.provider, required this.goal});
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Add to ${goal['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: 'Amount (৳)',
-            prefixText: '৳ ',
-            filled: true,
-            fillColor: FinovaColors.navySoft,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+  final TransactionProvider provider;
+  final Map<String, dynamic> goal;
+
+  @override
+  State<_AddMoneyDialog> createState() => _AddMoneyDialogState();
+}
+
+class _AddMoneyDialogState extends State<_AddMoneyDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final amount = double.tryParse(_controller.text.trim());
+    if (amount == null || amount <= 0) {
+      showFinovaMessage(context, 'Please enter a valid positive amount.');
+      return;
+    }
+    try {
+      final newSaved = (widget.goal['saved'] as double) + amount;
+      await widget.provider.updateGoalSaved(widget.goal['id'] as String, newSaved);
+      if (!mounted) return;
+      Navigator.pop(context);
+      showFinovaMessage(
+        context,
+        '${FinovaFormat.money(amount)} added to ${widget.goal['name']}',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      showFinovaMessage(context, 'Could not update goal: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Add to ${widget.goal['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      content: TextField(
+        controller: _controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText: 'Amount (৳)',
+          prefixText: '৳ ',
+          filled: true,
+          fillColor: FinovaColors.navySoft,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () async {
-              final amount = double.tryParse(controller.text.trim());
-              if (amount == null || amount <= 0) return;
-              final newSaved = (goal['saved'] as double) + amount;
-              await provider.updateGoalSaved(goal['id'], newSaved);
-              if (!ctx.mounted) return;
-              Navigator.pop(ctx);
-              showFinovaMessage(ctx, '৳${amount.toStringAsFixed(0)} added to ${goal['name']}');
-            },
-            child: const Text('Add', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: _add,
+          child: const Text('Add', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ],
     );
   }
 }
@@ -198,8 +307,10 @@ class _OverallProgress extends StatelessWidget {
         children: [
           const Text('Overall Savings', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Text('${FinovaFormat.money(totalSaved)} / ${FinovaFormat.money(totalTarget)}',
-              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(
+            '${FinovaFormat.money(totalSaved)} / ${FinovaFormat.money(totalTarget)}',
+            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
@@ -211,8 +322,10 @@ class _OverallProgress extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text('${(ratio * 100).toStringAsFixed(0)}% of target · ${goals.length} goals',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(
+            '${(ratio * 100).toStringAsFixed(0)}% of target · ${goals.length} goals',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -251,7 +364,11 @@ class _GoalCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isComplete ? FinovaColors.emerald.withValues(alpha: 0.4) : FinovaColors.border.withValues(alpha: 0.7)),
+        border: Border.all(
+          color: isComplete
+              ? FinovaColors.emerald.withValues(alpha: 0.4)
+              : FinovaColors.border.withValues(alpha: 0.7),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,17 +389,22 @@ class _GoalCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(goal['name'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text(goal['name'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text('${FinovaFormat.money(saved)} of ${FinovaFormat.money(target)}',
-                        style: TextStyle(fontSize: 13, color: isComplete ? FinovaColors.emerald : FinovaColors.muted)),
+                    Text(
+                      '${FinovaFormat.money(saved)} of ${FinovaFormat.money(target)}',
+                      style: TextStyle(fontSize: 13, color: isComplete ? FinovaColors.emerald : FinovaColors.muted),
+                    ),
                   ],
                 ),
               ),
               if (isComplete)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(color: FinovaColors.emerald.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(
+                    color: FinovaColors.emerald.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   child: const Text('Done!', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: FinovaColors.emerald)),
                 ),
             ],
@@ -325,8 +447,10 @@ class _GoalCard extends StatelessWidget {
 
 // ── Empty state ──
 class _EmptyGoals extends StatelessWidget {
-  const _EmptyGoals({required this.onAdd});
+  const _EmptyGoals({required this.onAdd, this.error});
+
   final VoidCallback onAdd;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -336,12 +460,19 @@ class _EmptyGoals extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (error != null) ...[
+              ErrorBanner(message: error!),
+              const SizedBox(height: 20),
+            ],
             const Icon(Icons.savings_outlined, size: 56, color: FinovaColors.muted),
             const SizedBox(height: 14),
             const Text('No savings goals', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
             const SizedBox(height: 6),
-            const Text('Create goals like "Emergency Fund" or "New Laptop" and track your progress.',
-                textAlign: TextAlign.center, style: TextStyle(color: FinovaColors.muted, height: 1.4)),
+            const Text(
+              'Create goals like "Emergency Fund" or "New Laptop" and track your progress.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: FinovaColors.muted, height: 1.4),
+            ),
             const SizedBox(height: 20),
             FinovaPrimaryButton(label: 'Create First Goal', icon: Icons.add_rounded, onPressed: onAdd),
           ],

@@ -227,10 +227,16 @@ class FinovaInputField extends StatelessWidget {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle({super.key, required this.title, required this.action});
+  const SectionTitle({
+    super.key,
+    required this.title,
+    required this.action,
+    this.onActionTap,
+  });
 
   final String title;
   final String action;
+  final VoidCallback? onActionTap;
 
   @override
   Widget build(BuildContext context) {
@@ -239,8 +245,44 @@ class SectionTitle extends StatelessWidget {
       children: [
         Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
         if (action.isNotEmpty)
-          Text(action, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: FinovaColors.emerald)),
+          GestureDetector(
+            onTap: onActionTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+              child: Text(action, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: FinovaColors.emerald)),
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class ErrorBanner extends StatelessWidget {
+  const ErrorBanner({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: FinovaColors.danger.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: FinovaColors.danger.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, color: FinovaColors.danger, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 13, color: FinovaColors.danger, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -326,51 +368,6 @@ class TransactionTile extends StatelessWidget {
             ),
           ),
           Text(amount, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: amountColor)),
-        ],
-      ),
-    );
-  }
-}
-
-class BudgetCard extends StatelessWidget {
-  const BudgetCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: FinovaColors.border.withValues(alpha: 0.7)),
-      ),
-      child: Column(
-        children: [
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Housing', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-              Text('90% Used', style: TextStyle(fontSize: 12.5, color: FinovaColors.muted)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: const LinearProgressIndicator(
-              minHeight: 10,
-              value: 0.9,
-              backgroundColor: Color(0xFFE5ECF5),
-              valueColor: AlwaysStoppedAnimation<Color>(FinovaColors.emerald),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Remaining: \$350.00', style: TextStyle(fontSize: 13, color: FinovaColors.muted)),
-              Text('Budget limit: \$2,000.00', style: TextStyle(fontSize: 13, color: FinovaColors.muted)),
-            ],
-          ),
         ],
       ),
     );
@@ -562,10 +559,18 @@ class DatePickerField extends StatelessWidget {
 }
 
 class RecurringCard extends StatelessWidget {
-  const RecurringCard({super.key, this.value = false, this.onChanged});
+  const RecurringCard({
+    super.key,
+    this.value = false,
+    this.onChanged,
+    this.title = 'Recurring Income',
+    this.subtitle = 'Set as monthly salary or regular payment',
+  });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
+  final String title;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -580,13 +585,13 @@ class RecurringCard extends StatelessWidget {
         children: [
           const Icon(Icons.autorenew_rounded, color: FinovaColors.navy),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Recurring Income', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                SizedBox(height: 4),
-                Text('Set as monthly salary or regular payment', style: TextStyle(color: FinovaColors.muted)),
+                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(subtitle, style: const TextStyle(color: FinovaColors.muted)),
               ],
             ),
           ),
@@ -683,57 +688,6 @@ class QuickAction extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class PinDot extends StatelessWidget {
-  const PinDot({required this.active, super.key});
-
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 10),
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        color: active ? FinovaColors.emerald : Colors.transparent,
-        shape: BoxShape.circle,
-        border: Border.all(color: active ? const Color(0xFFB9E7D7) : FinovaColors.border, width: 2),
-      ),
-    );
-  }
-}
-
-class Keypad extends StatelessWidget {
-  const Keypad({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '◌'];
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: keys.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 16,
-        childAspectRatio: 1.2,
-      ),
-      itemBuilder: (context, index) {
-        return Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: FinovaColors.border.withValues(alpha: 0.7)),
-          ),
-          child: Text(keys[index], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
-        );
-      },
     );
   }
 }

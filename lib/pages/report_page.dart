@@ -1,17 +1,12 @@
-import 'dart:io';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../models/transaction_model.dart';
 import '../providers/transaction_provider.dart';
+import '../services/pdf_share_helper.dart';
 import '../src/finova_shared.dart';
 
 class ReportPage extends StatefulWidget {
@@ -33,7 +28,8 @@ class _ReportPageState extends State<ReportPage> {
 
   List<TransactionModel> _filterForMonth(List<TransactionModel> all) {
     return all.where((t) {
-      return t.date.year == _selectedMonth.year && t.date.month == _selectedMonth.month;
+      return t.date.year == _selectedMonth.year &&
+          t.date.month == _selectedMonth.month;
     }).toList();
   }
 
@@ -89,14 +85,14 @@ class _ReportPageState extends State<ReportPage> {
             ],
           ),
           build: (ctx) => [
-            // Summary boxes
+            // Summary boxes (use BDT code so standard PDF Helvetica renders cleanly)
             pw.Row(
               children: [
-                _pdfSummaryBox('Total Income', '${_bdtSymbol}${_formatNum(totalIncome)}', green),
+                _pdfSummaryBox('Total Income', '$_bdtPrefix${_formatNum(totalIncome)}', green),
                 pw.SizedBox(width: 12),
-                _pdfSummaryBox('Total Expense', '${_bdtSymbol}${_formatNum(totalExpense)}', red),
+                _pdfSummaryBox('Total Expense', '$_bdtPrefix${_formatNum(totalExpense)}', red),
                 pw.SizedBox(width: 12),
-                _pdfSummaryBox('Net Balance', '${_bdtSymbol}${_formatNum(balance)}', balance >= 0 ? green : red),
+                _pdfSummaryBox('Net Balance', '$_bdtPrefix${_formatNum(balance)}', balance >= 0 ? green : red),
               ],
             ),
 
@@ -113,7 +109,7 @@ class _ReportPageState extends State<ReportPage> {
                 cellPadding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 headerAlignment: pw.Alignment.centerLeft,
                 cellAlignment: pw.Alignment.centerLeft,
-                headers: ['Category', 'Amount (৳)', '% of Total'],
+                headers: ['Category', 'Amount (BDT)', '% of Total'],
                 data: catMap.entries.map((e) {
                   final pct = totalExpense > 0 ? (e.value / totalExpense * 100).toStringAsFixed(1) : '0';
                   return [e.key, _formatNum(e.value), '$pct%'];
@@ -149,14 +145,13 @@ class _ReportPageState extends State<ReportPage> {
       );
 
       final bytes = await pdf.save();
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/Finova_Report_${DateFormat('yyyy_MM').format(_selectedMonth)}.pdf');
-      await file.writeAsBytes(bytes);
+      final fileName = 'Finova_Report_${DateFormat('yyyy_MM').format(_selectedMonth)}.pdf';
 
       if (!mounted) return;
 
-      await Share.shareXFiles(
-        [XFile(file.path)],
+      await sharePdfBytes(
+        bytes: bytes,
+        fileName: fileName,
         subject: 'Finova Report — $monthLabel',
       );
 
@@ -170,7 +165,7 @@ class _ReportPageState extends State<ReportPage> {
     }
   }
 
-  static const _bdtSymbol = '৳';
+  static const _bdtPrefix = 'BDT ';
 
   String _formatNum(double v) {
     return NumberFormat('#,##0.00', 'en_BD').format(v);
@@ -189,7 +184,7 @@ class _ReportPageState extends State<ReportPage> {
           children: [
             pw.Text(label, style: pw.TextStyle(fontSize: 10, color: PdfColor.fromHex('#64748B'))),
             pw.SizedBox(height: 4),
-            pw.Text(value, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: color)),
+            pw.Text(value, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: color)),
           ],
         ),
       ),
@@ -204,7 +199,7 @@ class _ReportPageState extends State<ReportPage> {
       cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       headerAlignment: pw.Alignment.centerLeft,
       cellAlignment: pw.Alignment.centerLeft,
-      headers: ['Date', 'Title', 'Category', 'Amount (৳)'],
+      headers: ['Date', 'Title', 'Category', 'Amount (BDT)'],
       data: txs.map((t) => [
         DateFormat('dd MMM').format(t.date),
         t.title,

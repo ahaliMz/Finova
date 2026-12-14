@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/transaction_provider.dart';
@@ -10,20 +11,32 @@ class BudgetPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TransactionProvider>();
+    final now = DateTime.now();
+    final monthLabel = DateFormat('MMMM yyyy').format(now);
     final budgets = provider.budgets;
-    final spent = provider.expenseByCategory;
+    final spent = provider.expenseByCategoryForMonth(now);
     final allCategories = {...budgets.keys, ...spent.keys}.toList()..sort();
 
     return FinovaScaffold(
       title: 'Budgets',
-      subtitle: 'Set spending limits per category',
+      subtitle: 'Monthly spending limits · $monthLabel',
       child: allCategories.isEmpty
-          ? const _EmptyBudgets()
+          ? _EmptyBudgets(
+              error: provider.error,
+              onAdd: () => _showAddBudgetDialog(context, provider),
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
               children: [
-                // ─── Overview card ───
-                _OverviewCard(budgets: budgets, spent: spent),
+                if (provider.error != null) ...[
+                  ErrorBanner(message: provider.error!),
+                  const SizedBox(height: 14),
+                ],
+                _OverviewCard(
+                  budgets: budgets,
+                  spent: spent,
+                  monthLabel: monthLabel,
+                ),
                 const SizedBox(height: 18),
                 ...allCategories.map((cat) {
                   final limit = budgets[cat] ?? 0;
@@ -50,7 +63,16 @@ class BudgetPage extends StatelessWidget {
   }
 
   void _showAddBudgetDialog(BuildContext context, TransactionProvider provider) {
-    final categories = ['Food', 'Transport', 'Shopping', 'Bills', 'Medicine', 'Education', 'Entertainment', 'Others'];
+    const categories = [
+      'Food',
+      'Transport',
+      'Shopping',
+      'Bills',
+      'Medicine',
+      'Education',
+      'Entertainment',
+      'Others',
+    ];
     final existing = provider.budgets.keys.toSet();
     final available = categories.where((c) => !existing.contains(c)).toList();
 
@@ -59,117 +81,239 @@ class BudgetPage extends StatelessWidget {
       return;
     }
 
-    String selected = available.first;
-    final amountController = TextEditingController();
-
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Set Budget', style: TextStyle(fontWeight: FontWeight.w800)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                value: selected,
-                decoration: InputDecoration(
-                  labelText: 'Category',
-                  filled: true,
-                  fillColor: FinovaColors.navySoft,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
-                items: available.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                onChanged: (v) => setDialogState(() => selected = v!),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: amountController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'Monthly limit (৳)',
-                  prefixText: '৳ ',
-                  filled: true,
-                  fillColor: FinovaColors.navySoft,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            TextButton(
-              onPressed: () async {
-                final amount = double.tryParse(amountController.text.trim());
-                if (amount != null && amount > 0) {
-                  await provider.setBudget(selected, amount);
-                  if (!ctx.mounted) return;
-                  Navigator.pop(ctx);
-                  showFinovaMessage(ctx, 'Budget set for $selected');
-                }
-              },
-              child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ],
-        ),
+      builder: (_) => _AddBudgetDialog(
+        available: available,
+        provider: provider,
       ),
     );
   }
 
-  void _showSetBudgetDialog(BuildContext context, TransactionProvider provider, String category, double current) {
-    final controller = TextEditingController(text: current > 0 ? current.toStringAsFixed(0) : '');
-
+  void _showSetBudgetDialog(
+    BuildContext context,
+    TransactionProvider provider,
+    String category,
+    double current,
+  ) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('$category Budget', style: const TextStyle(fontWeight: FontWeight.w800)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: 'Monthly limit (৳)',
-            prefixText: '৳ ',
-            filled: true,
-            fillColor: FinovaColors.navySoft,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await provider.removeBudget(category);
-              if (!ctx.mounted) return;
-              Navigator.pop(ctx);
-              showFinovaMessage(ctx, '$category budget removed');
+      builder: (_) => _EditBudgetDialog(
+        provider: provider,
+        category: category,
+        current: current,
+      ),
+    );
+  }
+}
+
+class _AddBudgetDialog extends StatefulWidget {
+  const _AddBudgetDialog({
+    required this.available,
+    required this.provider,
+  });
+
+  final List<String> available;
+  final TransactionProvider provider;
+
+  @override
+  State<_AddBudgetDialog> createState() => _AddBudgetDialogState();
+}
+
+class _AddBudgetDialogState extends State<_AddBudgetDialog> {
+  late String _selected;
+  final _amountController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.available.first;
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final amount = double.tryParse(_amountController.text.trim());
+    if (amount == null || amount <= 0) {
+      showFinovaMessage(context, 'Please enter a valid positive amount.');
+      return;
+    }
+    try {
+      await widget.provider.setBudget(_selected, amount);
+      if (!mounted) return;
+      Navigator.pop(context);
+      showFinovaMessage(context, 'Budget set for $_selected');
+    } catch (e) {
+      if (!mounted) return;
+      showFinovaMessage(context, 'Could not save budget: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Set Budget', style: TextStyle(fontWeight: FontWeight.w800)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _selected,
+            decoration: InputDecoration(
+              labelText: 'Category',
+              filled: true,
+              fillColor: FinovaColors.navySoft,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+            ),
+            items: widget.available
+                .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setState(() => _selected = v);
             },
-            child: const Text('Remove', style: TextStyle(color: FinovaColors.danger)),
           ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () async {
-              final amount = double.tryParse(controller.text.trim());
-              if (amount != null && amount > 0) {
-                await provider.setBudget(category, amount);
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                showFinovaMessage(ctx, '$category budget updated');
-              }
-            },
-            child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'Monthly limit (৳)',
+              prefixText: '৳ ',
+              filled: true,
+              fillColor: FinovaColors.navySoft,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+            ),
           ),
         ],
       ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: _save,
+          child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ],
+    );
+  }
+}
+
+class _EditBudgetDialog extends StatefulWidget {
+  const _EditBudgetDialog({
+    required this.provider,
+    required this.category,
+    required this.current,
+  });
+
+  final TransactionProvider provider;
+  final String category;
+  final double current;
+
+  @override
+  State<_EditBudgetDialog> createState() => _EditBudgetDialogState();
+}
+
+class _EditBudgetDialogState extends State<_EditBudgetDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.current > 0 ? widget.current.toStringAsFixed(0) : '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _remove() async {
+    try {
+      await widget.provider.removeBudget(widget.category);
+      if (!mounted) return;
+      Navigator.pop(context);
+      showFinovaMessage(context, '${widget.category} budget removed');
+    } catch (e) {
+      if (!mounted) return;
+      showFinovaMessage(context, 'Could not remove budget: $e');
+    }
+  }
+
+  Future<void> _save() async {
+    final amount = double.tryParse(_controller.text.trim());
+    if (amount == null || amount <= 0) {
+      showFinovaMessage(context, 'Please enter a valid positive amount.');
+      return;
+    }
+    try {
+      await widget.provider.setBudget(widget.category, amount);
+      if (!mounted) return;
+      Navigator.pop(context);
+      showFinovaMessage(context, '${widget.category} budget updated');
+    } catch (e) {
+      if (!mounted) return;
+      showFinovaMessage(context, 'Could not update budget: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('${widget.category} Budget', style: const TextStyle(fontWeight: FontWeight.w800)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      content: TextField(
+        controller: _controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText: 'Monthly limit (৳)',
+          prefixText: '৳ ',
+          filled: true,
+          fillColor: FinovaColors.navySoft,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+      actions: [
+        if (widget.current > 0)
+          TextButton(
+            onPressed: _remove,
+            child: const Text('Remove', style: TextStyle(color: FinovaColors.danger)),
+          ),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: _save,
+          child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800)),
+        ),
+      ],
     );
   }
 }
 
 // ── Overview ──
 class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({required this.budgets, required this.spent});
+  const _OverviewCard({
+    required this.budgets,
+    required this.spent,
+    required this.monthLabel,
+  });
 
   final Map<String, double> budgets;
   final Map<String, double> spent;
+  final String monthLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -181,16 +325,25 @@ class _OverviewCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: overBudget ? [FinovaColors.danger, const Color(0xFFB91C1C)] : [FinovaColors.emerald, const Color(0xFF123B67)]),
+        gradient: LinearGradient(
+          colors: overBudget
+              ? [FinovaColors.danger, const Color(0xFFB91C1C)]
+              : [FinovaColors.emerald, const Color(0xFF123B67)],
+        ),
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(overBudget ? 'Over Budget!' : 'Budget Health', style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
+          Text(
+            overBudget ? 'Over Budget! ($monthLabel)' : 'Budget Health ($monthLabel)',
+            style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
-          Text('${FinovaFormat.money(totalSpent)} / ${FinovaFormat.money(totalBudget)}',
-              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(
+            '${FinovaFormat.money(totalSpent)} / ${FinovaFormat.money(totalBudget)}',
+            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+          ),
           const SizedBox(height: 14),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
@@ -202,7 +355,10 @@ class _OverviewCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text('${(ratio * 100).toStringAsFixed(0)}% used', style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(
+            '${(ratio * 100).toStringAsFixed(0)}% used',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -211,7 +367,12 @@ class _OverviewCard extends StatelessWidget {
 
 // ── Single budget tile ──
 class _BudgetTile extends StatelessWidget {
-  const _BudgetTile({required this.category, required this.limit, required this.spent, required this.onEdit});
+  const _BudgetTile({
+    required this.category,
+    required this.limit,
+    required this.spent,
+    required this.onEdit,
+  });
 
   final String category;
   final double limit;
@@ -232,7 +393,11 @@ class _BudgetTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: overBudget ? FinovaColors.danger.withValues(alpha: 0.4) : FinovaColors.border.withValues(alpha: 0.7)),
+          border: Border.all(
+            color: overBudget
+                ? FinovaColors.danger.withValues(alpha: 0.4)
+                : FinovaColors.border.withValues(alpha: 0.7),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,7 +436,10 @@ class _BudgetTile extends StatelessWidget {
                 if (overBudget)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: FinovaColors.danger.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(
+                      color: FinovaColors.danger.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     child: const Text('Over!', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: FinovaColors.danger)),
                   ),
               ],
@@ -311,7 +479,10 @@ class _BudgetTile extends StatelessWidget {
 
 // ── Empty state ──
 class _EmptyBudgets extends StatelessWidget {
-  const _EmptyBudgets();
+  const _EmptyBudgets({required this.onAdd, this.error});
+
+  final VoidCallback onAdd;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -321,21 +492,24 @@ class _EmptyBudgets extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (error != null) ...[
+              ErrorBanner(message: error!),
+              const SizedBox(height: 20),
+            ],
             const Icon(Icons.account_balance_wallet_outlined, size: 56, color: FinovaColors.muted),
             const SizedBox(height: 14),
             const Text('No budgets set', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
             const SizedBox(height: 6),
-            const Text('Add expenses first, then set category budgets to track your spending limits.',
-                textAlign: TextAlign.center, style: TextStyle(color: FinovaColors.muted, height: 1.4)),
+            const Text(
+              'Set monthly category limits to track and control your spending.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: FinovaColors.muted, height: 1.4),
+            ),
             const SizedBox(height: 20),
             FinovaPrimaryButton(
               label: 'Set First Budget',
               icon: Icons.add_rounded,
-              onPressed: () {
-                // Re-trigger via the page's method — but since we're in empty state,
-                // the user needs to add expenses first.
-                showFinovaMessage(context, 'Add some expenses first, then come back to set budgets.');
-              },
+              onPressed: onAdd,
             ),
           ],
         ),

@@ -25,12 +25,14 @@ class DbService {
     return _txRef.orderByChild('date').onValue.map((event) {
       final data = event.snapshot.value;
       if (data is! Map) return <TransactionModel>[];
-      final list = data.entries
-          .map((e) => TransactionModel.fromMap(
-                e.key.toString(),
-                e.value as Map<dynamic, dynamic>,
-              ))
-          .toList();
+      final list = <TransactionModel>[];
+      for (final entry in data.entries) {
+        if (entry.value is! Map) continue;
+        list.add(TransactionModel.fromMap(
+          entry.key.toString(),
+          entry.value as Map<dynamic, dynamic>,
+        ));
+      }
       list.sort((a, b) => b.date.compareTo(a.date));
       return list;
     });
@@ -55,7 +57,14 @@ class DbService {
     return _budgetRef.onValue.map((event) {
       final data = event.snapshot.value;
       if (data is! Map) return <String, double>{};
-      return data.map((k, v) => MapEntry(k.toString(), (v as num).toDouble()));
+      final map = <String, double>{};
+      for (final entry in data.entries) {
+        final val = entry.value;
+        if (val is num) {
+          map[entry.key.toString()] = val.toDouble();
+        }
+      }
+      return map;
     });
   }
 
@@ -76,16 +85,19 @@ class DbService {
     return _goalsRef.onValue.map((event) {
       final data = event.snapshot.value;
       if (data is! Map) return <Map<String, dynamic>>[];
-      return data.entries.map((e) {
-        final val = e.value as Map<dynamic, dynamic>;
-        return {
-          'id': e.key.toString(),
-          'name': val['name'] ?? '',
-          'target': (val['target'] as num?)?.toDouble() ?? 0,
-          'saved': (val['saved'] as num?)?.toDouble() ?? 0,
-          'icon': val['icon'] ?? 'savings',
-        };
-      }).toList();
+      final list = <Map<String, dynamic>>[];
+      for (final entry in data.entries) {
+        final val = entry.value;
+        if (val is! Map) continue;
+        list.add({
+          'id': entry.key.toString(),
+          'name': (val['name'] ?? '').toString(),
+          'target': (val['target'] as num?)?.toDouble() ?? 0.0,
+          'saved': (val['saved'] as num?)?.toDouble() ?? 0.0,
+          'icon': (val['icon'] ?? 'savings').toString(),
+        });
+      }
+      return list;
     });
   }
 

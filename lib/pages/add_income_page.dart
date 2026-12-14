@@ -22,6 +22,7 @@ class _AddIncomePageState extends State<AddIncomePage> {
     Icons.category_outlined,
   ];
 
+  final _titleController = TextEditingController();
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   int _selectedCategory = 0;
@@ -31,6 +32,7 @@ class _AddIncomePageState extends State<AddIncomePage> {
 
   @override
   void dispose() {
+    _titleController.dispose();
     _amountController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -55,9 +57,10 @@ class _AddIncomePageState extends State<AddIncomePage> {
 
     setState(() => _saving = true);
     final category = _categories[_selectedCategory];
+    final customTitle = _titleController.text.trim();
     final tx = TransactionModel(
       id: '',
-      title: category,
+      title: customTitle.isEmpty ? category : customTitle,
       amount: amount,
       category: category,
       date: _date,
@@ -91,6 +94,13 @@ class _AddIncomePageState extends State<AddIncomePage> {
             label: 'Enter Amount',
             controller: _amountController,
             amountColor: FinovaColors.emerald,
+          ),
+          const SizedBox(height: 18),
+          FinovaInputField(
+            label: 'Title (Optional)',
+            hintText: 'e.g. Monthly Salary',
+            prefix: const Icon(Icons.edit_outlined),
+            controller: _titleController,
           ),
           const SizedBox(height: 18),
           CategoryChooser(

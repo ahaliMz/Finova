@@ -25,7 +25,14 @@ Future<void> main() async {
 }
 
 class FinovaApp extends StatelessWidget {
-  const FinovaApp({super.key});
+  const FinovaApp({
+    super.key,
+    this.authStateStream,
+    this.transactionProvider,
+  });
+
+  final Stream<User?>? authStateStream;
+  final TransactionProvider? transactionProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +40,12 @@ class FinovaApp extends StatelessWidget {
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => TransactionProvider()),
+        if (transactionProvider != null)
+          ChangeNotifierProvider<TransactionProvider>.value(
+            value: transactionProvider!,
+          )
+        else
+          ChangeNotifierProvider(create: (_) => TransactionProvider()),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -49,7 +61,7 @@ class FinovaApp extends StatelessWidget {
             centerTitle: false,
           ),
         ),
-        home: const AuthGate(),
+        home: AuthGate(authStateStream: authStateStream),
       ),
     );
   }
@@ -58,12 +70,14 @@ class FinovaApp extends StatelessWidget {
 /// Decides which screen to show based on auth state, and keeps the
 /// TransactionProvider bound to the current user.
 class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+  const AuthGate({super.key, this.authStateStream});
+
+  final Stream<User?>? authStateStream;
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+      stream: authStateStream ?? FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -76,7 +90,9 @@ class AuthGate extends StatelessWidget {
         // Bind provider to the user after this frame to avoid
         // notifyListeners() during build.
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          context.read<TransactionProvider>().bind(user?.uid);
+          if (context.mounted) {
+            context.read<TransactionProvider>().bind(user?.uid);
+          }
         });
 
         return user == null ? const SplashPage() : const MainShell();

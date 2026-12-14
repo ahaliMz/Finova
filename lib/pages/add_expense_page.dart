@@ -24,6 +24,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
     Icons.movie_outlined, Icons.more_horiz_rounded,
   ];
 
+  final _titleController = TextEditingController();
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   int _selectedCategory = 0;
@@ -32,6 +33,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
 
   @override
   void dispose() {
+    _titleController.dispose();
     _amountController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -56,9 +58,10 @@ class _AddExpensePageState extends State<AddExpensePage> {
 
     setState(() => _saving = true);
     final category = _categories[_selectedCategory];
+    final customTitle = _titleController.text.trim();
     final tx = TransactionModel(
       id: '',
-      title: category,
+      title: customTitle.isEmpty ? category : customTitle,
       amount: amount,
       category: category,
       date: _date,
@@ -83,7 +86,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
   Widget build(BuildContext context) {
     return FinovaScaffold(
       title: 'Add Expense',
-      subtitle: 'Add notes, date, and category',
+      subtitle: 'Add title, notes, date, and category',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
@@ -91,6 +94,13 @@ class _AddExpensePageState extends State<AddExpensePage> {
             label: 'Expense Amount',
             controller: _amountController,
             amountColor: FinovaColors.danger,
+          ),
+          const SizedBox(height: 18),
+          FinovaInputField(
+            label: 'Title (Optional)',
+            hintText: 'e.g. Grocery Shopping',
+            prefix: const Icon(Icons.edit_outlined),
+            controller: _titleController,
           ),
           const SizedBox(height: 18),
           CategoryChooser(

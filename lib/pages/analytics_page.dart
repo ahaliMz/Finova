@@ -18,10 +18,14 @@ class AnalyticsPage extends StatelessWidget {
       title: 'Analytics',
       subtitle: 'Spending insights and comparisons',
       child: byCategory.isEmpty
-          ? const _EmptyAnalytics()
+          ? _EmptyAnalytics(error: provider.error)
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
               children: [
+                if (provider.error != null) ...[
+                  ErrorBanner(message: provider.error!),
+                  const SizedBox(height: 14),
+                ],
                 _SummaryHeader(
                   income: provider.totalIncome,
                   expense: provider.totalExpense,
@@ -132,21 +136,27 @@ class _TopExpenses extends StatelessWidget {
 }
 
 class _EmptyAnalytics extends StatelessWidget {
-  const _EmptyAnalytics();
+  const _EmptyAnalytics({this.error});
+
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.bar_chart_rounded, size: 56, color: FinovaColors.muted),
-            SizedBox(height: 14),
-            Text('No spending to analyze yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
-            SizedBox(height: 6),
-            Text('Add a few expenses and your spending breakdown will appear here.', textAlign: TextAlign.center, style: TextStyle(color: FinovaColors.muted, height: 1.4)),
+            if (error != null) ...[
+              ErrorBanner(message: error!),
+              const SizedBox(height: 20),
+            ],
+            const Icon(Icons.bar_chart_rounded, size: 56, color: FinovaColors.muted),
+            const SizedBox(height: 14),
+            const Text('No spending to analyze yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
+            const SizedBox(height: 6),
+            const Text('Add a few expenses and your spending breakdown will appear here.', textAlign: TextAlign.center, style: TextStyle(color: FinovaColors.muted, height: 1.4)),
           ],
         ),
       ),

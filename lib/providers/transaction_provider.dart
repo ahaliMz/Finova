@@ -8,7 +8,13 @@ import '../services/db_service.dart';
 /// Holds the current user's transactions, budgets, and derived totals,
 /// backed by Firebase Realtime Database.
 class TransactionProvider extends ChangeNotifier {
+  TransactionProvider({DbService Function(String uid)? dbBuilder})
+      : _dbBuilder = dbBuilder ?? DbService.new;
+
+  final DbService Function(String uid) _dbBuilder;
   DbService? _db;
+  String? _boundUid;
+  bool _isBound = false;
   StreamSubscription? _txSub;
   StreamSubscription? _budgetSub;
   StreamSubscription? _goalsSub;
@@ -44,8 +50,23 @@ class TransactionProvider extends ChangeNotifier {
     return map;
   }
 
+  /// Category -> total spent for a specific month (used by monthly budgets).
+  Map<String, double> expenseByCategoryForMonth(DateTime month) {
+    final map = <String, double>{};
+    for (final t in _transactions) {
+      if (t.isExpense && t.date.year == month.year && t.date.month == month.month) {
+        map[t.category] = (map[t.category] ?? 0) + t.amount;
+      }
+    }
+    return map;
+  }
+
   /// Point the provider at a signed-in user (or clear on sign-out).
   void bind(String? uid) {
+    if (_isBound && _boundUid == uid) return;
+    _isBound = true;
+    _boundUid = uid;
+
     _txSub?.cancel();
     _budgetSub?.cancel();
     _goalsSub?.cancel();
@@ -55,11 +76,12 @@ class TransactionProvider extends ChangeNotifier {
       _budgets = {};
       _goals = [];
       _loading = false;
+      _error = null;
       notifyListeners();
       return;
     }
 
-    _db = DbService(uid);
+    _db = _dbBuilder(uid);
     _loading = true;
     _error = null;
     notifyListeners();
@@ -83,7 +105,10 @@ class TransactionProvider extends ChangeNotifier {
         _budgets = map;
         notifyListeners();
       },
-      onError: (_) {},
+      onError: (Object e) {
+        _error = e.toString();
+        notifyListeners();
+      },
     );
 
     _goalsSub = _db!.watchGoals().listen(
@@ -91,26 +116,37 @@ class TransactionProvider extends ChangeNotifier {
         _goals = list;
         notifyListeners();
       },
-      onError: (_) {},
+      onError: (Object e) {
+        _error = e.toString();
+        notifyListeners();
+      },
     );
   }
 
+  DbService _requireDb() {
+    final db = _db;
+    if (db == null) {
+      throw StateError('No signed-in user bound to TransactionProvider.');
+    }
+    return db;
+  }
+
   // ── Transactions ──
-  Future<void> add(TransactionModel tx) => _db!.addTransaction(tx);
-  Future<void> update(TransactionModel tx) => _db!.updateTransaction(tx);
-  Future<void> remove(String id) => _db!.deleteTransaction(id);
+  Future<void> add(TransactionModel tx) => _requireDb().addTransaction(tx);
+  Future<void> update(TransactionModel tx) => _requireDb().updateTransaction(tx);
+  Future<void> remove(String id) => _requireDb().deleteTransaction(id);
 
   // ── Budgets ──
   Future<void> setBudget(String category, double amount) =>
-      _db!.setBudget(category, amount);
+      _requireDb().setBudget(category, amount);
   Future<void> removeBudget(String category) =>
-      _db!.removeBudget(category);
+      _requireDb().removeBudget(category);
 
   // ── Savings Goals ──
-  Future<void> addGoal(Map<String, dynamic> goal) => _db!.addGoal(goal);
+  Future<void> addGoal(Map<String, dynamic> goal) => _requireDb().addGoal(goal);
   Future<void> updateGoalSaved(String id, double saved) =>
-      _db!.updateGoalSaved(id, saved);
-  Future<void> removeGoal(String id) => _db!.removeGoal(id);
+      _requireDb().updateGoalSaved(id, saved);
+  Future<void> removeGoal(String id) => _requireDb().removeGoal(id);
 
   @override
   void dispose() {

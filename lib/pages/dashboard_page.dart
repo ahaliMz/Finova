@@ -12,6 +12,7 @@ import 'budget_page.dart';
 import 'report_page.dart';
 import 'savings_goals_page.dart';
 import 'transaction_detail_page.dart';
+import 'transactions_page.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -77,6 +78,10 @@ class DashboardPage extends StatelessWidget {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 90),
                 children: [
+                  if (provider.error != null) ...[
+                    ErrorBanner(message: provider.error!),
+                    const SizedBox(height: 14),
+                  ],
                   BalanceCard(
                     balance: provider.balance,
                     income: provider.totalIncome,
@@ -115,7 +120,11 @@ class DashboardPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  const SectionTitle(title: 'Recent Transactions', action: ''),
+                  SectionTitle(
+                    title: 'Recent Transactions',
+                    action: provider.transactions.isNotEmpty ? 'See All' : '',
+                    onActionTap: () => openPage(context, const TransactionsPage()),
+                  ),
                   const SizedBox(height: 10),
                   if (provider.transactions.isEmpty)
                     const _EmptyTransactions()

@@ -15,9 +15,18 @@ class TransactionDetailPage extends StatefulWidget {
 }
 
 class _TransactionDetailPageState extends State<TransactionDetailPage> {
+  static const _expenseCategories = [
+    'Food', 'Transport', 'Shopping', 'Bills',
+    'Medicine', 'Education', 'Entertainment', 'Others',
+  ];
+  static const _incomeCategories = [
+    'Salary', 'Freelancing', 'Business', 'Bonus', 'Others',
+  ];
+
   late final TextEditingController _titleController;
   late final TextEditingController _amountController;
   late final TextEditingController _noteController;
+  late String _category;
   late DateTime _date;
   late bool _recurring;
   bool _saving = false;
@@ -25,11 +34,17 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(text: widget.transaction.title);
-    _amountController = TextEditingController(text: widget.transaction.amount.toStringAsFixed(0));
-    _noteController = TextEditingController(text: widget.transaction.note ?? '');
-    _date = widget.transaction.date;
-    _recurring = widget.transaction.recurring;
+    final tx = widget.transaction;
+    _titleController = TextEditingController(text: tx.title);
+    _amountController = TextEditingController(
+      text: tx.amount % 1 == 0
+          ? tx.amount.toStringAsFixed(0)
+          : tx.amount.toStringAsFixed(2),
+    );
+    _noteController = TextEditingController(text: tx.note);
+    _category = tx.category;
+    _date = tx.date;
+    _recurring = tx.recurring;
   }
 
   @override
@@ -67,7 +82,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
       id: widget.transaction.id,
       title: title,
       amount: amount,
-      category: widget.transaction.category,
+      category: _category,
       date: _date,
       isExpense: widget.transaction.isExpense,
       note: _noteController.text.trim(),
@@ -88,6 +103,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
   }
 
   Future<void> _delete() async {
+    final provider = context.read<TransactionProvider>();
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -106,7 +122,7 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     if (confirm != true) return;
 
     try {
-      await context.read<TransactionProvider>().remove(widget.transaction.id);
+      await provider.remove(widget.transaction.id);
       if (!mounted) return;
       showFinovaMessage(context, 'Transaction deleted.');
       Navigator.pop(context);
@@ -119,10 +135,14 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
   @override
   Widget build(BuildContext context) {
     final tx = widget.transaction;
+    final baseCategories = tx.isExpense ? _expenseCategories : _incomeCategories;
+    final categories = baseCategories.contains(_category)
+        ? baseCategories
+        : [...baseCategories, _category];
 
     return FinovaScaffold(
       title: tx.isExpense ? 'Edit Expense' : 'Edit Income',
-      subtitle: '${tx.category} · ${FinovaFormat.date(tx.date)}',
+      subtitle: '$_category · ${FinovaFormat.date(_date)}',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
@@ -149,13 +169,17 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                     color: tx.isExpense ? FinovaColors.danger.withValues(alpha: 0.12) : FinovaColors.emerald.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(tx.icon, color: tx.isExpense ? FinovaColors.danger : FinovaColors.emerald, size: 22),
+                  child: Icon(
+                    TransactionModel.iconForCategory(_category, tx.isExpense),
+                    color: tx.isExpense ? FinovaColors.danger : FinovaColors.emerald,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tx.category, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text(_category, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
                     Text(tx.isExpense ? 'Expense' : 'Income',
                         style: TextStyle(fontSize: 13, color: tx.isExpense ? FinovaColors.danger : FinovaColors.emerald, fontWeight: FontWeight.w600)),
@@ -173,6 +197,36 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
             hintText: 'Transaction title',
             prefix: const Icon(Icons.edit_rounded),
             controller: _titleController,
+          ),
+
+          const SizedBox(height: 16),
+
+          // ─── Category dropdown ───
+          const Text('Category', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: FinovaColors.navy)),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: _category,
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: FinovaColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: FinovaColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: FinovaColors.emerald, width: 1.4),
+              ),
+            ),
+            items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+            onChanged: (val) {
+              if (val != null) setState(() => _category = val);
+            },
           ),
 
           const SizedBox(height: 16),
@@ -204,6 +258,10 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
           // ─── Recurring ───
           RecurringCard(
             value: _recurring,
+            title: tx.isExpense ? 'Recurring Expense' : 'Recurring Income',
+            subtitle: tx.isExpense
+                ? 'Mark as regular monthly bill or expense'
+                : 'Set as monthly salary or regular payment',
             onChanged: (v) => setState(() => _recurring = v),
           ),
 
