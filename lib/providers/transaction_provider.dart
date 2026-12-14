@@ -18,16 +18,19 @@ class TransactionProvider extends ChangeNotifier {
   StreamSubscription? _txSub;
   StreamSubscription? _budgetSub;
   StreamSubscription? _goalsSub;
+  StreamSubscription? _profileSub;
 
   List<TransactionModel> _transactions = [];
   Map<String, double> _budgets = {};
   List<Map<String, dynamic>> _goals = [];
+  Map<String, String> _profile = {};
   bool _loading = false;
   String? _error;
 
   List<TransactionModel> get transactions => _transactions;
   Map<String, double> get budgets => _budgets;
   List<Map<String, dynamic>> get goals => _goals;
+  Map<String, String> get profile => _profile;
   bool get loading => _loading;
   String? get error => _error;
 
@@ -70,11 +73,13 @@ class TransactionProvider extends ChangeNotifier {
     _txSub?.cancel();
     _budgetSub?.cancel();
     _goalsSub?.cancel();
+    _profileSub?.cancel();
     if (uid == null) {
       _db = null;
       _transactions = [];
       _budgets = {};
       _goals = [];
+      _profile = {};
       _loading = false;
       _error = null;
       notifyListeners();
@@ -121,6 +126,14 @@ class TransactionProvider extends ChangeNotifier {
         notifyListeners();
       },
     );
+
+    _profileSub = _db!.watchProfile().listen(
+      (map) {
+        _profile = map;
+        notifyListeners();
+      },
+      onError: (_) {},
+    );
   }
 
   DbService _requireDb() {
@@ -135,6 +148,22 @@ class TransactionProvider extends ChangeNotifier {
   Future<void> add(TransactionModel tx) => _requireDb().addTransaction(tx);
   Future<void> update(TransactionModel tx) => _requireDb().updateTransaction(tx);
   Future<void> remove(String id) => _requireDb().deleteTransaction(id);
+
+  Future<void> removeAllByType({required bool isExpense}) async {
+    final db = _requireDb();
+    final ids = _transactions
+        .where((t) => t.isExpense == isExpense)
+        .map((t) => t.id)
+        .toList();
+    await db.deleteTransactionIds(ids);
+  }
+
+  Future<void> clearAllTransactions() => _requireDb().clearAllTransactions();
+  Future<void> clearAllData() => _requireDb().clearAllData();
+
+  // ── Profile ──
+  Future<void> updateProfile(Map<String, String> data) =>
+      _requireDb().updateProfile(data);
 
   // ── Budgets ──
   Future<void> setBudget(String category, double amount) =>
@@ -153,6 +182,7 @@ class TransactionProvider extends ChangeNotifier {
     _txSub?.cancel();
     _budgetSub?.cancel();
     _goalsSub?.cancel();
+    _profileSub?.cancel();
     super.dispose();
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../models/transaction_model.dart';
@@ -16,25 +17,37 @@ class AnalyticsPage extends StatelessWidget {
 
     return FinovaScaffold(
       title: 'Analytics',
-      subtitle: 'Spending insights and comparisons',
+      subtitle: 'Spending insights & category breakdown',
       child: byCategory.isEmpty
           ? _EmptyAnalytics(error: provider.error)
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 114),
               children: [
                 if (provider.error != null) ...[
                   ErrorBanner(message: provider.error!),
                   const SizedBox(height: 14),
                 ],
-                _SummaryHeader(
-                  income: provider.totalIncome,
-                  expense: provider.totalExpense,
-                  balance: provider.balance,
+                FinovaFadeSlide(
+                  delayFactor: 0.0,
+                  child: _SummaryHeader(
+                    income: provider.totalIncome,
+                    expense: provider.totalExpense,
+                    balance: provider.balance,
+                  ),
                 ),
                 const SizedBox(height: 16),
-                SpendingCard(byCategory: byCategory, total: total),
+                FinovaFadeSlide(
+                  delayFactor: 0.10,
+                  child: SpendingCard(byCategory: byCategory, total: total),
+                ),
                 const SizedBox(height: 16),
-                _TopExpenses(transactions: provider.transactions),
+                FinovaFadeSlide(
+                  delayFactor: 0.18,
+                  child: _TopExpenses(
+                    transactions: provider.transactions,
+                    totalExpense: total,
+                  ),
+                ),
               ],
             ),
     );
@@ -42,7 +55,11 @@ class AnalyticsPage extends StatelessWidget {
 }
 
 class _SummaryHeader extends StatelessWidget {
-  const _SummaryHeader({required this.income, required this.expense, required this.balance});
+  const _SummaryHeader({
+    required this.income,
+    required this.expense,
+    required this.balance,
+  });
 
   final double income;
   final double expense;
@@ -51,23 +68,79 @@ class _SummaryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [FinovaColors.emerald, Color(0xFF123B67)]),
-        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [FinovaColors.emerald, Color(0xFF0F172A)],
+        ),
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: FinovaColors.navy.withValues(alpha: 0.18),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Net Balance', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
+          const Row(
+            children: [
+              Icon(Iconsax.activity, size: 16, color: Color(0xFF6EE7B7)),
+              SizedBox(width: 6),
+              Text(
+                'Net Cash Flow',
+                style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
-          Text(FinovaFormat.money(balance), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
+          FinovaAnimatedMoney(
+            value: balance,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.6,
+            ),
+          ),
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: MiniStat(label: 'Income', value: FinovaFormat.money(income))),
-              const SizedBox(width: 14),
-              Expanded(child: MiniStat(label: 'Expense', value: FinovaFormat.money(expense))),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: MiniStat(
+                    label: 'Income',
+                    value: FinovaFormat.money(income),
+                    icon: Iconsax.money_recive,
+                    iconColor: const Color(0xFF6EE7B7),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: MiniStat(
+                    label: 'Expense',
+                    value: FinovaFormat.money(expense),
+                    icon: Iconsax.money_send,
+                    iconColor: const Color(0xFFFDA4AF),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -77,9 +150,13 @@ class _SummaryHeader extends StatelessWidget {
 }
 
 class _TopExpenses extends StatelessWidget {
-  const _TopExpenses({required this.transactions});
+  const _TopExpenses({
+    required this.transactions,
+    required this.totalExpense,
+  });
 
   final List<TransactionModel> transactions;
+  final double totalExpense;
 
   @override
   Widget build(BuildContext context) {
@@ -88,47 +165,102 @@ class _TopExpenses extends StatelessWidget {
     final top = expenses.take(5).toList();
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: FinovaColors.border.withValues(alpha: 0.7)),
+        border: Border.all(color: FinovaColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x050F172A),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Top Expenses', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const Row(
+            children: [
+              Icon(Iconsax.trend_down, size: 20, color: FinovaColors.danger),
+              SizedBox(width: 8),
+              Text(
+                'Top Expenses',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: FinovaColors.navy),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
           if (top.isEmpty)
             const Text('No expenses recorded yet.', style: TextStyle(color: FinovaColors.muted))
           else
-            ...top.map(
-              (t) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
+            ...top.map((t) {
+              final share = totalExpense > 0 ? (t.amount / totalExpense).clamp(0.0, 1.0) : 0.0;
+              final catColor = t.categoryColor;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Column(
                   children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(color: FinovaColors.navySoft, borderRadius: BorderRadius.circular(12)),
-                      child: Icon(t.icon, size: 20, color: FinovaColors.navy),
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: catColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          child: Icon(t.icon, size: 20, color: catColor),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: FinovaColors.navy,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${t.category} · ${FinovaFormat.date(t.date)}',
+                                style: const TextStyle(fontSize: 12, color: FinovaColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          FinovaFormat.signed(t.amount, true),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: FinovaColors.danger,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(t.title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 2),
-                          Text('${t.category} · ${FinovaFormat.date(t.date)}', style: const TextStyle(fontSize: 12.5, color: FinovaColors.muted)),
-                        ],
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: share,
+                        minHeight: 4,
+                        backgroundColor: FinovaColors.navySoft,
+                        valueColor: AlwaysStoppedAnimation<Color>(catColor),
                       ),
                     ),
-                    Text(FinovaFormat.signed(t.amount, true), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
                   ],
                 ),
-              ),
-            ),
+              );
+            }),
         ],
       ),
     );
@@ -152,11 +284,26 @@ class _EmptyAnalytics extends StatelessWidget {
               ErrorBanner(message: error!),
               const SizedBox(height: 20),
             ],
-            const Icon(Icons.bar_chart_rounded, size: 56, color: FinovaColors.muted),
-            const SizedBox(height: 14),
-            const Text('No spending to analyze yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: FinovaColors.emeraldSoft,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Icon(Iconsax.chart_2, size: 36, color: FinovaColors.emerald),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'No spending to analyze yet',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy),
+            ),
             const SizedBox(height: 6),
-            const Text('Add a few expenses and your spending breakdown will appear here.', textAlign: TextAlign.center, style: TextStyle(color: FinovaColors.muted, height: 1.4)),
+            const Text(
+              'Add a few expenses and your interactive spending breakdown will appear here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: FinovaColors.muted, height: 1.45),
+            ),
           ],
         ),
       ),

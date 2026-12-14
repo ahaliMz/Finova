@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../models/transaction_model.dart';
@@ -14,12 +15,11 @@ class AddIncomePage extends StatefulWidget {
 
 class _AddIncomePageState extends State<AddIncomePage> {
   static const _categories = [
-    'Salary', 'Freelancing', 'Business', 'Bonus', 'Others',
-  ];
-  static const _icons = [
-    Icons.payments_outlined, Icons.laptop_mac_outlined,
-    Icons.storefront_outlined, Icons.card_giftcard_outlined,
-    Icons.category_outlined,
+    'Salary',
+    'Freelancing',
+    'Business',
+    'Bonus',
+    'Others',
   ];
 
   final _titleController = TextEditingController();
@@ -84,51 +84,81 @@ class _AddIncomePageState extends State<AddIncomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final icons = _categories
+        .map((c) => TransactionModel.iconForCategory(c, false))
+        .toList();
+    final colors = _categories
+        .map((c) => TransactionModel.colorForCategory(c, false))
+        .toList();
+
     return FinovaScaffold(
       title: 'Add Income',
-      subtitle: 'Record salary, freelancing, business, or bonus payments',
+      subtitle: 'Record salary, freelancing, business, or bonus',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
-          AmountInputHero(
-            label: 'Enter Amount',
-            controller: _amountController,
-            amountColor: FinovaColors.emerald,
+          FinovaFadeSlide(
+            delayFactor: 0.0,
+            child: AmountInputHero(
+              label: 'Income Amount',
+              controller: _amountController,
+              amountColor: FinovaColors.emeraldVibrant,
+            ),
           ),
           const SizedBox(height: 18),
-          FinovaInputField(
-            label: 'Title (Optional)',
-            hintText: 'e.g. Monthly Salary',
-            prefix: const Icon(Icons.edit_outlined),
-            controller: _titleController,
+          FinovaFadeSlide(
+            delayFactor: 0.08,
+            child: FinovaInputField(
+              label: 'Title (Optional)',
+              hintText: 'e.g. Monthly Salary',
+              prefix: const Icon(Iconsax.edit_2),
+              controller: _titleController,
+            ),
           ),
           const SizedBox(height: 18),
-          CategoryChooser(
-            title: 'Income Category',
-            selectedIndex: _selectedCategory,
-            items: _categories,
-            icons: _icons,
-            onSelected: (i) => setState(() => _selectedCategory = i),
+          FinovaFadeSlide(
+            delayFactor: 0.14,
+            child: CategoryChooser(
+              title: 'Income Category',
+              selectedIndex: _selectedCategory,
+              items: _categories,
+              icons: icons,
+              colors: colors,
+              useGrid: true,
+              onSelected: (i) => setState(() => _selectedCategory = i),
+            ),
           ),
           const SizedBox(height: 18),
-          DatePickerField(date: _date, onTap: _pickDate),
+          FinovaFadeSlide(
+            delayFactor: 0.20,
+            child: DatePickerField(date: _date, onTap: _pickDate),
+          ),
           const SizedBox(height: 16),
-          FinovaInputField(
-            label: 'Note (Optional)',
-            hintText: 'Source of income...',
-            prefix: const Icon(Icons.notes_rounded),
-            controller: _noteController,
+          FinovaFadeSlide(
+            delayFactor: 0.24,
+            child: FinovaInputField(
+              label: 'Note (Optional)',
+              hintText: 'Source of income...',
+              prefix: const Icon(Iconsax.note_text),
+              controller: _noteController,
+            ),
           ),
           const SizedBox(height: 16),
-          RecurringCard(
-            value: _recurring,
-            onChanged: (v) => setState(() => _recurring = v),
+          FinovaFadeSlide(
+            delayFactor: 0.28,
+            child: RecurringCard(
+              value: _recurring,
+              onChanged: (v) => setState(() => _recurring = v),
+            ),
           ),
-          const SizedBox(height: 18),
-          FinovaPrimaryButton(
-            label: _saving ? 'Saving...' : 'Save Income',
-            icon: Icons.check_circle_outline,
-            onPressed: _saving ? () {} : _saveIncome,
+          const SizedBox(height: 20),
+          FinovaFadeSlide(
+            delayFactor: 0.32,
+            child: FinovaPrimaryButton(
+              label: _saving ? 'Saving...' : 'Save Income',
+              icon: Iconsax.tick_circle,
+              onPressed: _saving ? () {} : _saveIncome,
+            ),
           ),
         ],
       ),

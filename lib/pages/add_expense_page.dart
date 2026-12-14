@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../models/transaction_model.dart';
@@ -14,14 +15,14 @@ class AddExpensePage extends StatefulWidget {
 
 class _AddExpensePageState extends State<AddExpensePage> {
   static const _categories = [
-    'Food', 'Transport', 'Shopping', 'Bills',
-    'Medicine', 'Education', 'Entertainment', 'Others',
-  ];
-  static const _icons = [
-    Icons.restaurant_rounded, Icons.directions_bus_rounded,
-    Icons.shopping_bag_rounded, Icons.receipt_long_rounded,
-    Icons.medical_services_outlined, Icons.school_outlined,
-    Icons.movie_outlined, Icons.more_horiz_rounded,
+    'Food',
+    'Transport',
+    'Shopping',
+    'Bills',
+    'Medicine',
+    'Education',
+    'Entertainment',
+    'Others',
   ];
 
   final _titleController = TextEditingController();
@@ -84,48 +85,74 @@ class _AddExpensePageState extends State<AddExpensePage> {
 
   @override
   Widget build(BuildContext context) {
+    final icons = _categories
+        .map((c) => TransactionModel.iconForCategory(c, true))
+        .toList();
+    final colors = _categories
+        .map((c) => TransactionModel.colorForCategory(c, true))
+        .toList();
+
     return FinovaScaffold(
       title: 'Add Expense',
-      subtitle: 'Add title, notes, date, and category',
+      subtitle: 'Record spending with category & notes',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
-          AmountInputHero(
-            label: 'Expense Amount',
-            controller: _amountController,
-            amountColor: FinovaColors.danger,
+          FinovaFadeSlide(
+            delayFactor: 0.0,
+            child: AmountInputHero(
+              label: 'Expense Amount',
+              controller: _amountController,
+              amountColor: FinovaColors.danger,
+            ),
           ),
           const SizedBox(height: 18),
-          FinovaInputField(
-            label: 'Title (Optional)',
-            hintText: 'e.g. Grocery Shopping',
-            prefix: const Icon(Icons.edit_outlined),
-            controller: _titleController,
+          FinovaFadeSlide(
+            delayFactor: 0.08,
+            child: FinovaInputField(
+              label: 'Title (Optional)',
+              hintText: 'e.g. Grocery Shopping',
+              prefix: const Icon(Iconsax.edit_2),
+              controller: _titleController,
+            ),
           ),
           const SizedBox(height: 18),
-          CategoryChooser(
-            title: 'Category',
-            selectedIndex: _selectedCategory,
-            items: _categories,
-            icons: _icons,
-            useGrid: true,
-            onSelected: (i) => setState(() => _selectedCategory = i),
+          FinovaFadeSlide(
+            delayFactor: 0.14,
+            child: CategoryChooser(
+              title: 'Category',
+              selectedIndex: _selectedCategory,
+              items: _categories,
+              icons: icons,
+              colors: colors,
+              useGrid: true,
+              onSelected: (i) => setState(() => _selectedCategory = i),
+            ),
           ),
           const SizedBox(height: 18),
-          DatePickerField(date: _date, onTap: _pickDate),
+          FinovaFadeSlide(
+            delayFactor: 0.20,
+            child: DatePickerField(date: _date, onTap: _pickDate),
+          ),
           const SizedBox(height: 16),
-          FinovaInputField(
-            label: 'Add Note (Optional)',
-            hintText: 'What was this for?',
-            prefix: const Icon(Icons.notes_outlined),
-            maxLines: 3,
-            controller: _noteController,
+          FinovaFadeSlide(
+            delayFactor: 0.24,
+            child: FinovaInputField(
+              label: 'Add Note (Optional)',
+              hintText: 'What was this for?',
+              prefix: const Icon(Iconsax.note_text),
+              maxLines: 3,
+              controller: _noteController,
+            ),
           ),
-          const SizedBox(height: 18),
-          FinovaPrimaryButton(
-            label: _saving ? 'Saving...' : 'Save Expense',
-            icon: Icons.check_circle_outline,
-            onPressed: _saving ? () {} : _saveExpense,
+          const SizedBox(height: 20),
+          FinovaFadeSlide(
+            delayFactor: 0.28,
+            child: FinovaPrimaryButton(
+              label: _saving ? 'Saving...' : 'Save Expense',
+              icon: Iconsax.tick_circle,
+              onPressed: _saving ? () {} : _saveExpense,
+            ),
           ),
         ],
       ),

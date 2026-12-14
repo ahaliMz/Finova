@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/transaction_provider.dart';
@@ -14,22 +15,29 @@ class SavingsGoalsPage extends StatelessWidget {
 
     return FinovaScaffold(
       title: 'Savings Goals',
-      subtitle: 'Track progress toward your financial targets',
+      subtitle: 'Track milestones toward your targets',
       child: goals.isEmpty
           ? _EmptyGoals(
               error: provider.error,
               onAdd: () => _showAddGoalDialog(context, provider),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 90),
               children: [
                 if (provider.error != null) ...[
                   ErrorBanner(message: provider.error!),
                   const SizedBox(height: 14),
                 ],
-                _OverallProgress(goals: goals),
+                FinovaFadeSlide(
+                  delayFactor: 0.0,
+                  child: _OverallProgress(goals: goals),
+                ),
                 const SizedBox(height: 18),
-                ...goals.map((g) => Padding(
+                ...goals.asMap().entries.map((entry) {
+                  final g = entry.value;
+                  return FinovaFadeSlide(
+                    delayFactor: (0.08 + entry.key * 0.04).clamp(0.0, 0.55),
+                    child: Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: _GoalCard(
                         goal: g,
@@ -45,11 +53,13 @@ class SavingsGoalsPage extends StatelessWidget {
                           }
                         },
                       ),
-                    )),
+                    ),
+                  );
+                }),
                 const SizedBox(height: 8),
                 FinovaSecondaryButton(
                   label: 'Add New Goal',
-                  icon: Icons.add_rounded,
+                  icon: Iconsax.add_circle,
                   onPressed: () => _showAddGoalDialog(context, provider),
                 ),
               ],
@@ -91,14 +101,14 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
   String _selectedIcon = 'savings';
 
   static const _iconOptions = {
-    'savings': Icons.savings_rounded,
-    'home': Icons.home_rounded,
-    'car': Icons.directions_car_rounded,
-    'travel': Icons.flight_rounded,
-    'education': Icons.school_rounded,
-    'phone': Icons.phone_android_rounded,
-    'emergency': Icons.health_and_safety_rounded,
-    'other': Icons.star_rounded,
+    'savings': Iconsax.dollar_circle,
+    'home': Iconsax.home_2,
+    'car': Iconsax.car,
+    'travel': Iconsax.airplane,
+    'education': Iconsax.teacher,
+    'phone': Iconsax.mobile,
+    'emergency': Iconsax.shield_tick,
+    'other': Iconsax.star_1,
   };
 
   @override
@@ -139,7 +149,6 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('New Savings Goal', style: TextStyle(fontWeight: FontWeight.w800)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -180,12 +189,13 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
                 final isSelected = _selectedIcon == e.key;
                 return GestureDetector(
                   onTap: () => setState(() => _selectedIcon = e.key),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? FinovaColors.emerald.withValues(alpha: 0.15)
+                          ? FinovaColors.emeraldSoft
                           : FinovaColors.navySoft,
                       borderRadius: BorderRadius.circular(12),
                       border: isSelected
@@ -259,7 +269,6 @@ class _AddMoneyDialogState extends State<_AddMoneyDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text('Add to ${widget.goal['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       content: TextField(
         controller: _controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -285,7 +294,6 @@ class _AddMoneyDialogState extends State<_AddMoneyDialog> {
   }
 }
 
-// ── Overall progress card ──
 class _OverallProgress extends StatelessWidget {
   const _OverallProgress({required this.goals});
   final List<Map<String, dynamic>> goals;
@@ -297,34 +305,66 @@ class _OverallProgress extends StatelessWidget {
     final ratio = totalTarget > 0 ? (totalSaved / totalTarget).clamp(0.0, 1.0) : 0.0;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [FinovaColors.emerald, Color(0xFF123B67)]),
-        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [FinovaColors.emerald, Color(0xFF0F172A)],
+        ),
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: FinovaColors.emerald.withValues(alpha: 0.24),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Overall Savings', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
+          const Row(
+            children: [
+              Icon(Iconsax.flag, size: 16, color: Color(0xFF6EE7B7)),
+              SizedBox(width: 6),
+              Text('Overall Savings', style: TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ],
+          ),
+          const SizedBox(height: 10),
           Text(
             '${FinovaFormat.money(totalSaved)} / ${FinovaFormat.money(totalTarget)}',
-            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 10,
-              backgroundColor: Colors.white.withValues(alpha: 0.2),
-              valueColor: const AlwaysStoppedAnimation(Colors.white),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${(ratio * 100).toStringAsFixed(0)}% of target · ${goals.length} goals',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13, fontWeight: FontWeight.w600),
+          const SizedBox(height: 14),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: ratio),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+            builder: (_, val, __) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: val,
+                    minHeight: 10,
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
+                    valueColor: const AlwaysStoppedAnimation(Color(0xFF6EE7B7)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${(val * 100).toStringAsFixed(0)}% of target · ${goals.length} goals',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -332,7 +372,6 @@ class _OverallProgress extends StatelessWidget {
   }
 }
 
-// ── Single goal card ──
 class _GoalCard extends StatelessWidget {
   const _GoalCard({required this.goal, required this.onAddMoney, required this.onDelete});
 
@@ -341,14 +380,14 @@ class _GoalCard extends StatelessWidget {
   final VoidCallback onDelete;
 
   static const _iconMap = {
-    'savings': Icons.savings_rounded,
-    'home': Icons.home_rounded,
-    'car': Icons.directions_car_rounded,
-    'travel': Icons.flight_rounded,
-    'education': Icons.school_rounded,
-    'phone': Icons.phone_android_rounded,
-    'emergency': Icons.health_and_safety_rounded,
-    'other': Icons.star_rounded,
+    'savings': Iconsax.dollar_circle,
+    'home': Iconsax.home_2,
+    'car': Iconsax.car,
+    'travel': Iconsax.airplane,
+    'education': Iconsax.teacher,
+    'phone': Iconsax.mobile,
+    'emergency': Iconsax.shield_tick,
+    'other': Iconsax.star_1,
   };
 
   @override
@@ -357,18 +396,26 @@ class _GoalCard extends StatelessWidget {
     final saved = goal['saved'] as double;
     final ratio = target > 0 ? (saved / target).clamp(0.0, 1.0) : 0.0;
     final isComplete = saved >= target && target > 0;
-    final icon = _iconMap[goal['icon']] ?? Icons.savings_rounded;
+    final icon = _iconMap[goal['icon']] ?? Iconsax.dollar_circle;
+    final accent = isComplete ? FinovaColors.emeraldVibrant : const Color(0xFF0D9488);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isComplete
-              ? FinovaColors.emerald.withValues(alpha: 0.4)
-              : FinovaColors.border.withValues(alpha: 0.7),
+              ? FinovaColors.emeraldVibrant.withValues(alpha: 0.45)
+              : FinovaColors.border,
         ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x050F172A),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,65 +423,99 @@ class _GoalCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
-                  color: isComplete ? FinovaColors.emerald.withValues(alpha: 0.12) : FinovaColors.navySoft,
+                  color: accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, size: 22, color: isComplete ? FinovaColors.emerald : FinovaColors.navy),
+                child: Icon(icon, size: 22, color: accent),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(goal['name'] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text(
+                      goal['name'] as String,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: FinovaColors.navy),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${FinovaFormat.money(saved)} of ${FinovaFormat.money(target)}',
-                      style: TextStyle(fontSize: 13, color: isComplete ? FinovaColors.emerald : FinovaColors.muted),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isComplete ? FinovaColors.emerald : FinovaColors.muted,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ],
                 ),
               ),
               if (isComplete)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: FinovaColors.emerald.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    color: FinovaColors.emeraldSoft,
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text('Done!', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: FinovaColors.emerald)),
+                  child: const Text('Reached!', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: FinovaColors.emerald)),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 8,
-              backgroundColor: FinovaColors.navySoft,
-              valueColor: AlwaysStoppedAnimation(isComplete ? FinovaColors.emerald : FinovaColors.navy),
+          const SizedBox(height: 14),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: ratio),
+            duration: const Duration(milliseconds: 550),
+            curve: Curves.easeOutCubic,
+            builder: (_, val, __) => ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: val,
+                minHeight: 8,
+                backgroundColor: FinovaColors.navySoft,
+                valueColor: AlwaysStoppedAnimation(accent),
+              ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Text('${(ratio * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: FinovaColors.navy)),
-              const Spacer(),
-              GestureDetector(
-                onTap: onDelete,
-                child: const Icon(Icons.delete_outline_rounded, size: 20, color: FinovaColors.muted),
+              Text(
+                '${(ratio * 100).toStringAsFixed(0)}% complete',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: FinovaColors.navy),
               ),
-              const SizedBox(width: 12),
-              GestureDetector(
+              const Spacer(),
+              FinovaPressScale(
+                onTap: onDelete,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: FinovaColors.navySoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Iconsax.trash, size: 18, color: FinovaColors.muted),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FinovaPressScale(
                 onTap: onAddMoney,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(color: FinovaColors.emerald, borderRadius: BorderRadius.circular(10)),
-                  child: const Text('+ Add', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [FinovaColors.emeraldVibrant, FinovaColors.emerald],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Iconsax.add, size: 15, color: Colors.white),
+                      SizedBox(width: 4),
+                      Text('Deposit', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -445,7 +526,6 @@ class _GoalCard extends StatelessWidget {
   }
 }
 
-// ── Empty state ──
 class _EmptyGoals extends StatelessWidget {
   const _EmptyGoals({required this.onAdd, this.error});
 
@@ -464,17 +544,25 @@ class _EmptyGoals extends StatelessWidget {
               ErrorBanner(message: error!),
               const SizedBox(height: 20),
             ],
-            const Icon(Icons.savings_outlined, size: 56, color: FinovaColors.muted),
-            const SizedBox(height: 14),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: FinovaColors.emeraldSoft,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Icon(Iconsax.flag, size: 36, color: FinovaColors.emerald),
+            ),
+            const SizedBox(height: 16),
             const Text('No savings goals', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
             const SizedBox(height: 6),
             const Text(
               'Create goals like "Emergency Fund" or "New Laptop" and track your progress.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: FinovaColors.muted, height: 1.4),
+              style: TextStyle(color: FinovaColors.muted, height: 1.45),
             ),
-            const SizedBox(height: 20),
-            FinovaPrimaryButton(label: 'Create First Goal', icon: Icons.add_rounded, onPressed: onAdd),
+            const SizedBox(height: 22),
+            FinovaPrimaryButton(label: 'Create First Goal', icon: Iconsax.add, onPressed: onAdd),
           ],
         ),
       ),

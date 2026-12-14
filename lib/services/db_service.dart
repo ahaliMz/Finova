@@ -2,7 +2,7 @@ import 'package:firebase_database/firebase_database.dart';
 
 import '../models/transaction_model.dart';
 
-/// Reads/writes transactions, budgets, and savings goals
+/// Reads/writes transactions, budgets, savings goals, and profile info
 /// under `users/{uid}/` in Firebase Realtime Database.
 class DbService {
   DbService(this.uid, {FirebaseDatabase? db})
@@ -11,12 +11,15 @@ class DbService {
         _budgetRef = (db ?? FirebaseDatabase.instance)
             .ref('users/$uid/budgets'),
         _goalsRef = (db ?? FirebaseDatabase.instance)
-            .ref('users/$uid/goals');
+            .ref('users/$uid/goals'),
+        _profileRef = (db ?? FirebaseDatabase.instance)
+            .ref('users/$uid/profile');
 
   final String uid;
   final DatabaseReference _txRef;
   final DatabaseReference _budgetRef;
   final DatabaseReference _goalsRef;
+  final DatabaseReference _profileRef;
 
   // ── Transactions ──
 
@@ -48,6 +51,29 @@ class DbService {
 
   Future<void> deleteTransaction(String id) async {
     await _txRef.child(id).remove();
+  }
+
+  /// Atomically removes a batch of transactions by their IDs.
+  Future<void> deleteTransactionIds(List<String> ids) async {
+    if (ids.isEmpty) return;
+    final updates = <String, Object?>{
+      for (final id in ids) id: null,
+    };
+    await _txRef.update(updates);
+  }
+
+  /// Deletes all transactions for this user.
+  Future<void> clearAllTransactions() async {
+    await _txRef.remove();
+  }
+
+  /// Deletes all transactions, budgets, and savings goals for this user.
+  Future<void> clearAllData() async {
+    await Future.wait([
+      _txRef.remove(),
+      _budgetRef.remove(),
+      _goalsRef.remove(),
+    ]);
   }
 
   // ── Budgets ──
@@ -111,5 +137,23 @@ class DbService {
 
   Future<void> removeGoal(String id) async {
     await _goalsRef.child(id).remove();
+  }
+
+  // ── Profile ──
+
+  /// Live stream of optional extended profile fields.
+  Stream<Map<String, String>> watchProfile() {
+    return _profileRef.onValue.map((event) {
+      final data = event.snapshot.value;
+      if (data is! Map) return <String, String>{};
+      return {
+        for (final entry in data.entries)
+          if (entry.value != null) entry.key.toString(): entry.value.toString(),
+      };
+    });
+  }
+
+  Future<void> updateProfile(Map<String, String> profile) async {
+    await _profileRef.update(profile);
   }
 }

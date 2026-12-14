@@ -38,6 +38,22 @@ android {
 
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        resourceConfigurations += listOf("en")
+    }
+
+    packaging {
+        jniLibs {
+            // Compress native .so libraries inside the APK to reduce APK download size.
+            useLegacyPackaging = true
+        }
+        resources {
+            excludes += listOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/*.kotlin_module",
+                "DebugProbesKt.bin"
+            )
+        }
     }
 
     signingConfigs {
@@ -59,8 +75,12 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            isMinifyEnabled = hasReleaseKeystore
-            isShrinkResources = hasReleaseKeystore
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
@@ -70,8 +90,5 @@ flutter {
 }
 
 dependencies {
-    implementation(platform("com.google.firebase:firebase-bom:34.15.0"))
-    implementation("com.google.firebase:firebase-analytics")
-
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

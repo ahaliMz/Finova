@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../services/auth_service.dart';
 import '../src/finova_shared.dart';
@@ -44,22 +45,32 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return FinovaPressScale(
       onTap: _loading ? null : _handleGoogleSignIn,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 15),
+        height: 56,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: FinovaColors.border),
-          boxShadow: const [BoxShadow(color: Color(0x08000000), blurRadius: 8, offset: Offset(0, 2))],
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x060F172A),
+              blurRadius: 10,
+              offset: Offset(0, 3),
+            ),
+          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (_loading)
-              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
             else ...[
               const SizedBox(
                 width: 20,
@@ -67,7 +78,14 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
                 child: CustomPaint(painter: _GoogleLogoPainter()),
               ),
               const SizedBox(width: 12),
-              const Text('Continue with Google', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: FinovaColors.navy)),
+              const Text(
+                'Continue with Google',
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  color: FinovaColors.navy,
+                ),
+              ),
             ],
           ],
         ),
@@ -230,28 +248,34 @@ class _LoginPageState extends State<LoginPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
-          const GoogleSignInButton(),
+          const FinovaFadeSlide(delayFactor: 0.0, child: GoogleSignInButton()),
           const SizedBox(height: 16),
-          const _OrDivider(),
+          const FinovaFadeSlide(delayFactor: 0.08, child: _OrDivider()),
           const SizedBox(height: 16),
-          FinovaInputField(
-            label: 'Email Address',
-            hintText: 'name@company.com',
-            prefix: const Icon(Icons.email_outlined),
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
+          FinovaFadeSlide(
+            delayFactor: 0.14,
+            child: FinovaInputField(
+              label: 'Email Address',
+              hintText: 'name@company.com',
+              prefix: const Icon(Iconsax.sms),
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+            ),
           ),
           const SizedBox(height: 16),
-          FinovaInputField(
-            label: 'Password',
-            hintText: '••••••••',
-            prefix: const Icon(Icons.lock_outline_rounded),
-            suffix: GestureDetector(
-              onTap: () => setState(() => _obscure = !_obscure),
-              child: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+          FinovaFadeSlide(
+            delayFactor: 0.20,
+            child: FinovaInputField(
+              label: 'Password',
+              hintText: '••••••••',
+              prefix: const Icon(Iconsax.lock_1),
+              suffix: GestureDetector(
+                onTap: () => setState(() => _obscure = !_obscure),
+                child: Icon(_obscure ? Iconsax.eye : Iconsax.eye_slash),
+              ),
+              controller: _passwordController,
+              obscureText: _obscure,
             ),
-            controller: _passwordController,
-            obscureText: _obscure,
           ),
           const SizedBox(height: 8),
           Align(
@@ -262,10 +286,13 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
           const SizedBox(height: 8),
-          FinovaPrimaryButton(
-            label: _loading ? 'Signing in...' : 'Sign In',
-            icon: Icons.login_rounded,
-            onPressed: _loading ? () {} : _signIn,
+          FinovaFadeSlide(
+            delayFactor: 0.26,
+            child: FinovaPrimaryButton(
+              label: _loading ? 'Signing in...' : 'Sign In',
+              icon: Iconsax.login,
+              onPressed: _loading ? () {} : _signIn,
+            ),
           ),
           const SizedBox(height: 18),
           Center(
@@ -273,12 +300,6 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: () => openPage(context, const RegisterPage()),
               child: const Text('New to Finova? Create an account'),
             ),
-          ),
-          const SizedBox(height: 16),
-          const SecurityCard(
-            title: 'Secure 256-bit encrypted session',
-            subtitle: 'Designed for privacy, authentication, and financial data protection.',
-            icon: Icons.shield_outlined,
           ),
         ],
       ),
@@ -371,14 +392,14 @@ class _RegisterPageState extends State<RegisterPage> {
           FinovaInputField(
             label: 'Full Name',
             hintText: 'Alex Morgan',
-            prefix: const Icon(Icons.person_outline_rounded),
+            prefix: const Icon(Iconsax.user),
             controller: _nameController,
           ),
           const SizedBox(height: 16),
           FinovaInputField(
             label: 'Email Address',
             hintText: 'alex@example.com',
-            prefix: const Icon(Icons.email_outlined),
+            prefix: const Icon(Iconsax.sms),
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
           ),
@@ -386,10 +407,10 @@ class _RegisterPageState extends State<RegisterPage> {
           FinovaInputField(
             label: 'Password',
             hintText: 'Create a strong password',
-            prefix: const Icon(Icons.lock_outline_rounded),
+            prefix: const Icon(Iconsax.lock_1),
             suffix: GestureDetector(
               onTap: () => setState(() => _obscure = !_obscure),
-              child: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              child: Icon(_obscure ? Iconsax.eye : Iconsax.eye_slash),
             ),
             controller: _passwordController,
             obscureText: _obscure,
@@ -398,7 +419,7 @@ class _RegisterPageState extends State<RegisterPage> {
           FinovaInputField(
             label: 'Confirm Password',
             hintText: 'Repeat your password',
-            prefix: const Icon(Icons.lock_outline_rounded),
+            prefix: const Icon(Iconsax.lock_1),
             controller: _confirmPasswordController,
             obscureText: true,
           ),
@@ -423,14 +444,14 @@ class _RegisterPageState extends State<RegisterPage> {
           const SizedBox(height: 8),
           FinovaPrimaryButton(
             label: _loading ? 'Creating account...' : 'Sign Up',
-            icon: Icons.person_add_alt_1_rounded,
+            icon: Iconsax.user_add,
             onPressed: _loading ? () {} : _signUp,
           ),
           const SizedBox(height: 14),
           const SecurityCard(
             title: 'Your data is safe',
             subtitle: 'Cloud backup, encryption, and a secure authentication path built into the experience.',
-            icon: Icons.verified_user_outlined,
+            icon: Iconsax.verify,
           ),
         ],
       ),
@@ -491,21 +512,21 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           FinovaInputField(
             label: 'Email Address',
             hintText: 'name@company.com',
-            prefix: const Icon(Icons.email_outlined),
+            prefix: const Icon(Iconsax.sms),
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
           ),
           const SizedBox(height: 16),
           FinovaPrimaryButton(
             label: _loading ? 'Sending...' : 'Send Reset Link',
-            icon: Icons.send_rounded,
+            icon: Iconsax.send_2,
             onPressed: _loading ? () {} : _sendResetLink,
           ),
           const SizedBox(height: 14),
           const SecurityCard(
             title: 'Protected reset flow',
             subtitle: 'Password recovery is routed through a secure verification step.',
-            icon: Icons.lock_reset_outlined,
+            icon: Iconsax.lock_1,
           ),
         ],
       ),

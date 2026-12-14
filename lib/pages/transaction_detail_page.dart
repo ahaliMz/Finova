@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../models/transaction_model.dart';
@@ -139,144 +140,188 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
     final categories = baseCategories.contains(_category)
         ? baseCategories
         : [...baseCategories, _category];
+    final catColor = TransactionModel.colorForCategory(_category, tx.isExpense);
 
     return FinovaScaffold(
       title: tx.isExpense ? 'Edit Expense' : 'Edit Income',
       subtitle: '$_category · ${FinovaFormat.date(_date)}',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
           // ─── Type badge ───
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: tx.isExpense
-                  ? FinovaColors.danger.withValues(alpha: 0.08)
-                  : FinovaColors.emerald.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: tx.isExpense
-                    ? FinovaColors.danger.withValues(alpha: 0.2)
-                    : FinovaColors.emerald.withValues(alpha: 0.2),
+          FinovaFadeSlide(
+            delayFactor: 0.0,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: catColor.withValues(alpha: 0.25)),
+                boxShadow: [
+                  BoxShadow(
+                    color: catColor.withValues(alpha: 0.08),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
               ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: tx.isExpense ? FinovaColors.danger.withValues(alpha: 0.12) : FinovaColors.emerald.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: catColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: Icon(
+                      TransactionModel.iconForCategory(_category, tx.isExpense),
+                      color: catColor,
+                      size: 24,
+                    ),
                   ),
-                  child: Icon(
-                    TransactionModel.iconForCategory(_category, tx.isExpense),
-                    color: tx.isExpense ? FinovaColors.danger : FinovaColors.emerald,
-                    size: 22,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_category, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
+                        const SizedBox(height: 3),
+                        Text(
+                          tx.isExpense ? 'Expense Entry' : 'Income Entry',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: tx.isExpense ? FinovaColors.danger : FinovaColors.emeraldVibrant,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_category, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 2),
-                    Text(tx.isExpense ? 'Expense' : 'Income',
-                        style: TextStyle(fontSize: 13, color: tx.isExpense ? FinovaColors.danger : FinovaColors.emerald, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: (tx.isExpense ? FinovaColors.danger : FinovaColors.emeraldVibrant).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      tx.isExpense ? 'Outflow' : 'Inflow',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: tx.isExpense ? FinovaColors.danger : FinovaColors.emeraldVibrant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 
           const SizedBox(height: 18),
 
-          // ─── Title field ───
-          FinovaInputField(
-            label: 'Title',
-            hintText: 'Transaction title',
-            prefix: const Icon(Icons.edit_rounded),
-            controller: _titleController,
-          ),
-
-          const SizedBox(height: 16),
-
-          // ─── Category dropdown ───
-          const Text('Category', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: FinovaColors.navy)),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: FinovaColors.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: FinovaColors.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: FinovaColors.emerald, width: 1.4),
-              ),
+          FinovaFadeSlide(
+            delayFactor: 0.08,
+            child: FinovaInputField(
+              label: 'Title',
+              hintText: 'Transaction title',
+              prefix: const Icon(Iconsax.edit_2),
+              controller: _titleController,
             ),
-            items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-            onChanged: (val) {
-              if (val != null) setState(() => _category = val);
-            },
           ),
 
           const SizedBox(height: 16),
 
-          // ─── Amount ───
-          AmountInputHero(
-            label: 'Amount',
-            controller: _amountController,
-            amountColor: tx.isExpense ? FinovaColors.danger : FinovaColors.emerald,
+          FinovaFadeSlide(
+            delayFactor: 0.12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Category', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: FinovaColors.navy)),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: const BorderSide(color: FinovaColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: const BorderSide(color: FinovaColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: const BorderSide(color: FinovaColors.emeraldVibrant, width: 1.5),
+                    ),
+                  ),
+                  items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => _category = val);
+                  },
+                ),
+              ],
+            ),
           ),
 
           const SizedBox(height: 16),
 
-          // ─── Date ───
-          DatePickerField(date: _date, onTap: _pickDate),
-
-          const SizedBox(height: 16),
-
-          // ─── Note ───
-          FinovaInputField(
-            label: 'Note',
-            hintText: 'Optional note...',
-            prefix: const Icon(Icons.notes_rounded),
-            controller: _noteController,
+          FinovaFadeSlide(
+            delayFactor: 0.16,
+            child: AmountInputHero(
+              label: 'Amount',
+              controller: _amountController,
+              amountColor: tx.isExpense ? FinovaColors.danger : FinovaColors.emeraldVibrant,
+            ),
           ),
 
           const SizedBox(height: 16),
 
-          // ─── Recurring ───
-          RecurringCard(
-            value: _recurring,
-            title: tx.isExpense ? 'Recurring Expense' : 'Recurring Income',
-            subtitle: tx.isExpense
-                ? 'Mark as regular monthly bill or expense'
-                : 'Set as monthly salary or regular payment',
-            onChanged: (v) => setState(() => _recurring = v),
+          FinovaFadeSlide(
+            delayFactor: 0.20,
+            child: DatePickerField(date: _date, onTap: _pickDate),
+          ),
+
+          const SizedBox(height: 16),
+
+          FinovaFadeSlide(
+            delayFactor: 0.24,
+            child: FinovaInputField(
+              label: 'Note',
+              hintText: 'Optional note...',
+              prefix: const Icon(Iconsax.note_text),
+              controller: _noteController,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          FinovaFadeSlide(
+            delayFactor: 0.28,
+            child: RecurringCard(
+              value: _recurring,
+              title: tx.isExpense ? 'Recurring Expense' : 'Recurring Income',
+              subtitle: tx.isExpense
+                  ? 'Mark as regular monthly bill or expense'
+                  : 'Set as monthly salary or regular payment',
+              onChanged: (v) => setState(() => _recurring = v),
+            ),
           ),
 
           const SizedBox(height: 20),
 
-          // ─── Buttons ───
           FinovaPrimaryButton(
             label: _saving ? 'Saving...' : 'Save Changes',
-            icon: Icons.check_circle_outline,
+            icon: Iconsax.tick_circle,
             onPressed: _saving ? () {} : _save,
           ),
           const SizedBox(height: 12),
           FinovaSecondaryButton(
             label: 'Delete Transaction',
-            icon: Icons.delete_outline_rounded,
+            icon: Iconsax.trash,
             onPressed: _delete,
           ),
         ],

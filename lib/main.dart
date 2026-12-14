@@ -55,10 +55,22 @@ class FinovaApp extends StatelessWidget {
           colorScheme: scheme,
           scaffoldBackgroundColor: FinovaColors.background,
           appBarTheme: const AppBarTheme(
-            backgroundColor: FinovaColors.background,
+            backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             centerTitle: false,
+            foregroundColor: FinovaColors.navy,
+          ),
+          dialogTheme: DialogThemeData(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+          dividerTheme: const DividerThemeData(
+            color: FinovaColors.border,
+            thickness: 0.8,
           ),
         ),
         home: AuthGate(authStateStream: authStateStream),

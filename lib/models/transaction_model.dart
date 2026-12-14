@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// A single income or expense entry.
 class TransactionModel {
@@ -52,35 +53,69 @@ class TransactionModel {
     );
   }
 
-  /// A reasonable icon for a category, used across the UI.
+  /// Modern rounded icon for the transaction category.
   IconData get icon => iconForCategory(category, isExpense);
+
+  /// Distinct accent color for the transaction category.
+  Color get categoryColor => colorForCategory(category, isExpense);
 
   static IconData iconForCategory(String category, bool isExpense) {
     switch (category.toLowerCase()) {
       case 'food':
-        return Icons.restaurant_rounded;
+        return Iconsax.coffee;
       case 'transport':
-        return Icons.directions_bus_rounded;
+        return Iconsax.bus;
       case 'shopping':
-        return Icons.shopping_bag_rounded;
+        return Iconsax.shopping_bag;
       case 'bills':
-        return Icons.receipt_long_rounded;
+        return Iconsax.receipt_text;
       case 'medicine':
-        return Icons.medical_services_outlined;
+        return Iconsax.health;
       case 'education':
-        return Icons.school_outlined;
+        return Iconsax.teacher;
       case 'entertainment':
-        return Icons.movie_outlined;
+        return Iconsax.video_play;
       case 'salary':
-        return Icons.payments_outlined;
+        return Iconsax.wallet_money;
       case 'freelancing':
-        return Icons.laptop_mac_outlined;
+        return Iconsax.monitor;
       case 'business':
-        return Icons.storefront_outlined;
+        return Iconsax.shop;
       case 'bonus':
-        return Icons.card_giftcard_outlined;
+        return Iconsax.gift;
       default:
-        return isExpense ? Icons.more_horiz_rounded : Icons.category_outlined;
+        return isExpense ? Iconsax.category_2 : Iconsax.coin_1;
+    }
+  }
+
+  static Color colorForCategory(String category, bool isExpense) {
+    switch (category.toLowerCase()) {
+      case 'food':
+        return const Color(0xFFF97316);
+      case 'transport':
+        return const Color(0xFF0EA5E9);
+      case 'shopping':
+        return const Color(0xFFEC4899);
+      case 'bills':
+        return const Color(0xFF8B5CF6);
+      case 'medicine':
+        return const Color(0xFFEF4444);
+      case 'education':
+        return const Color(0xFF6366F1);
+      case 'entertainment':
+        return const Color(0xFFF59E0B);
+      case 'salary':
+        return const Color(0xFF059669);
+      case 'freelancing':
+        return const Color(0xFF0D9488);
+      case 'business':
+        return const Color(0xFF2563EB);
+      case 'bonus':
+        return const Color(0xFF10B981);
+      default:
+        return isExpense
+            ? const Color(0xFF64748B)
+            : const Color(0xFF059669);
     }
   }
 }

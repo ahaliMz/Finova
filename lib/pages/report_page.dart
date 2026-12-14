@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -219,104 +220,191 @@ class _ReportPageState extends State<ReportPage> {
 
     return FinovaScaffold(
       title: 'Reports',
-      subtitle: 'Generate monthly financial reports',
+      subtitle: 'Export monthly PDF statements',
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
         children: [
           // Month selector
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: FinovaColors.border.withValues(alpha: 0.7)),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.chevron_left_rounded),
-                  onPressed: () {
-                    setState(() {
-                      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1);
-                    });
-                  },
-                ),
-                Expanded(
-                  child: Center(
-                    child: Text(monthLabel, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
+          FinovaFadeSlide(
+            delayFactor: 0.0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: FinovaColors.border),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x050F172A),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.chevron_right_rounded),
-                  onPressed: () {
-                    setState(() {
-                      _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1);
-                    });
-                  },
-                ),
-              ],
+                ],
+              ),
+              child: Row(
+                children: [
+                  FinovaPressScale(
+                    onTap: () {
+                      setState(() {
+                        _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1);
+                      });
+                    },
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: FinovaColors.navySoft,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(Iconsax.arrow_left_2, color: FinovaColors.navy, size: 18),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: Text(
+                          monthLabel,
+                          key: ValueKey(monthLabel),
+                          style: const TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: FinovaColors.navy,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  FinovaPressScale(
+                    onTap: () {
+                      setState(() {
+                        _selectedMonth = DateTime(_selectedMonth.year, _selectedMonth.month + 1);
+                      });
+                    },
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: FinovaColors.navySoft,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(Iconsax.arrow_right_3, color: FinovaColors.navy, size: 18),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 
           const SizedBox(height: 16),
 
           // Summary
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [FinovaColors.emerald, Color(0xFF123B67)]),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(monthLabel, style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(child: MiniStat(label: 'Income', value: FinovaFormat.money(income))),
-                    const SizedBox(width: 14),
-                    Expanded(child: MiniStat(label: 'Expense', value: FinovaFormat.money(expense))),
-                  ],
+          FinovaFadeSlide(
+            delayFactor: 0.08,
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [FinovaColors.emerald, Color(0xFF0F172A)],
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: MiniStat(label: 'Balance', value: FinovaFormat.money(income - expense))),
-                    const SizedBox(width: 14),
-                    Expanded(child: MiniStat(label: 'Transactions', value: '${monthTx.length}')),
-                  ],
-                ),
-              ],
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: FinovaColors.emerald.withValues(alpha: 0.24),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Iconsax.document_text, size: 16, color: Color(0xFF6EE7B7)),
+                      const SizedBox(width: 6),
+                      Text(monthLabel, style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MiniStat(
+                          label: 'Income',
+                          value: FinovaFormat.money(income),
+                          icon: Iconsax.money_recive,
+                          iconColor: const Color(0xFF6EE7B7),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: MiniStat(
+                          label: 'Expense',
+                          value: FinovaFormat.money(expense),
+                          icon: Iconsax.money_send,
+                          iconColor: const Color(0xFFFDA4AF),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MiniStat(
+                          label: 'Net Balance',
+                          value: FinovaFormat.money(income - expense),
+                          icon: Iconsax.wallet_3,
+                          iconColor: Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: MiniStat(
+                          label: 'Entries',
+                          value: '${monthTx.length}',
+                          icon: Iconsax.receipt_text,
+                          iconColor: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
 
-          // Generate button
-          FinovaPrimaryButton(
-            label: _generating ? 'Generating...' : 'Generate PDF Report',
-            icon: Icons.picture_as_pdf_rounded,
-            onPressed: _generating ? () {} : () => _generatePdf(monthTx),
+          FinovaFadeSlide(
+            delayFactor: 0.14,
+            child: FinovaPrimaryButton(
+              label: _generating ? 'Generating PDF...' : 'Generate & Share PDF',
+              icon: Iconsax.document_download,
+              onPressed: _generating ? () {} : () => _generatePdf(monthTx),
+            ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
           if (monthTx.isEmpty)
             Container(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: FinovaColors.border.withValues(alpha: 0.7)),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: FinovaColors.border),
               ),
               child: const Column(
                 children: [
-                  Icon(Icons.description_outlined, size: 44, color: FinovaColors.muted),
+                  Icon(Iconsax.document, size: 44, color: FinovaColors.muted),
                   SizedBox(height: 10),
                   Text('No transactions this month', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
                   SizedBox(height: 4),
-                  Text('Add income or expenses to generate a report.', textAlign: TextAlign.center, style: TextStyle(color: FinovaColors.muted)),
+                  Text('Add income or expenses to generate a detailed report.', textAlign: TextAlign.center, style: TextStyle(color: FinovaColors.muted)),
                 ],
               ),
             )
@@ -330,6 +418,8 @@ class _ReportPageState extends State<ReportPage> {
                   amount: FinovaFormat.signed(t.amount, t.isExpense),
                   icon: t.icon,
                   expense: t.isExpense,
+                  accentColor: t.categoryColor,
+                  recurring: t.recurring,
                 ),
               ),
             ),

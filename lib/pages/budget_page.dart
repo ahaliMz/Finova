@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../models/transaction_model.dart';
 import '../providers/transaction_provider.dart';
 import '../src/finova_shared.dart';
 
 class BudgetPage extends StatelessWidget {
-  const BudgetPage({super.key});
+  const BudgetPage({super.key, this.showBack = true});
+
+  final bool showBack;
 
   @override
   Widget build(BuildContext context) {
@@ -19,42 +23,50 @@ class BudgetPage extends StatelessWidget {
 
     return FinovaScaffold(
       title: 'Budgets',
-      subtitle: 'Monthly spending limits · $monthLabel',
+      subtitle: 'Monthly limits · $monthLabel',
+      showBack: showBack,
       child: allCategories.isEmpty
           ? _EmptyBudgets(
               error: provider.error,
               onAdd: () => _showAddBudgetDialog(context, provider),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 114),
               children: [
                 if (provider.error != null) ...[
                   ErrorBanner(message: provider.error!),
                   const SizedBox(height: 14),
                 ],
-                _OverviewCard(
-                  budgets: budgets,
-                  spent: spent,
-                  monthLabel: monthLabel,
+                FinovaFadeSlide(
+                  delayFactor: 0.0,
+                  child: _OverviewCard(
+                    budgets: budgets,
+                    spent: spent,
+                    monthLabel: monthLabel,
+                  ),
                 ),
                 const SizedBox(height: 18),
-                ...allCategories.map((cat) {
+                ...allCategories.asMap().entries.map((entry) {
+                  final cat = entry.value;
                   final limit = budgets[cat] ?? 0;
                   final used = spent[cat] ?? 0;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _BudgetTile(
-                      category: cat,
-                      limit: limit,
-                      spent: used,
-                      onEdit: () => _showSetBudgetDialog(context, provider, cat, limit),
+                  return FinovaFadeSlide(
+                    delayFactor: (0.08 + entry.key * 0.04).clamp(0.0, 0.55),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _BudgetTile(
+                        category: cat,
+                        limit: limit,
+                        spent: used,
+                        onEdit: () => _showSetBudgetDialog(context, provider, cat, limit),
+                      ),
                     ),
                   );
                 }),
                 const SizedBox(height: 8),
                 FinovaSecondaryButton(
                   label: 'Add Budget Category',
-                  icon: Icons.add_rounded,
+                  icon: Iconsax.add_circle,
                   onPressed: () => _showAddBudgetDialog(context, provider),
                 ),
               ],
@@ -156,8 +168,7 @@ class _AddBudgetDialogState extends State<_AddBudgetDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Set Budget', style: TextStyle(fontWeight: FontWeight.w800)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text('Set Monthly Budget', style: TextStyle(fontWeight: FontWeight.w800)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -272,7 +283,6 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text('${widget.category} Budget', style: const TextStyle(fontWeight: FontWeight.w800)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       content: TextField(
         controller: _controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -303,7 +313,6 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
   }
 }
 
-// ── Overview ──
 class _OverviewCard extends StatelessWidget {
   const _OverviewCard({
     required this.budgets,
@@ -323,41 +332,99 @@ class _OverviewCard extends StatelessWidget {
     final overBudget = totalSpent > totalBudget && totalBudget > 0;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: overBudget
-              ? [FinovaColors.danger, const Color(0xFFB91C1C)]
-              : [FinovaColors.emerald, const Color(0xFF123B67)],
+              ? [FinovaColors.danger, const Color(0xFF9F1239)]
+              : [FinovaColors.emerald, const Color(0xFF0F172A)],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: (overBudget ? FinovaColors.danger : FinovaColors.emerald).withValues(alpha: 0.25),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            overBudget ? 'Over Budget! ($monthLabel)' : 'Budget Health ($monthLabel)',
-            style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    overBudget ? Iconsax.warning_2 : Iconsax.verify,
+                    size: 16,
+                    color: overBudget ? Colors.amberAccent : const Color(0xFF6EE7B7),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    overBudget ? 'Over Budget' : 'Budget Health',
+                    style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  monthLabel,
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             '${FinovaFormat.money(totalSpent)} / ${FinovaFormat.money(totalBudget)}',
-            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 10,
-              backgroundColor: Colors.white.withValues(alpha: 0.2),
-              valueColor: AlwaysStoppedAnimation(overBudget ? Colors.yellow : Colors.white),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${(ratio * 100).toStringAsFixed(0)}% used',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13, fontWeight: FontWeight.w600),
+          const SizedBox(height: 14),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: ratio),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOutCubic,
+            builder: (_, val, __) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: val,
+                      minHeight: 10,
+                      backgroundColor: Colors.white.withValues(alpha: 0.2),
+                      valueColor: AlwaysStoppedAnimation(
+                        overBudget ? Colors.amberAccent : const Color(0xFF6EE7B7),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${(val * 100).toStringAsFixed(0)}% of monthly limit used',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -365,7 +432,6 @@ class _OverviewCard extends StatelessWidget {
   }
 }
 
-// ── Single budget tile ──
 class _BudgetTile extends StatelessWidget {
   const _BudgetTile({
     required this.category,
@@ -382,22 +448,31 @@ class _BudgetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasLimit = limit > 0;
-    final ratio = hasLimit ? (spent / limit).clamp(0.0, 1.5) : 0.0;
+    final ratio = hasLimit ? (spent / limit).clamp(0.0, 1.0) : 0.0;
     final overBudget = spent > limit && hasLimit;
-    final barColor = overBudget ? FinovaColors.danger : FinovaColors.emerald;
+    final catColor = TransactionModel.colorForCategory(category, true);
+    final barColor = overBudget ? FinovaColors.danger : catColor;
 
-    return GestureDetector(
+    return FinovaPressScale(
       onTap: onEdit,
+      scaleDown: 0.985,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: overBudget
                 ? FinovaColors.danger.withValues(alpha: 0.4)
-                : FinovaColors.border.withValues(alpha: 0.7),
+                : FinovaColors.border,
           ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x050F172A),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -405,16 +480,16 @@ class _BudgetTile extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: overBudget ? FinovaColors.danger.withValues(alpha: 0.1) : FinovaColors.navySoft,
-                    borderRadius: BorderRadius.circular(12),
+                    color: (overBudget ? FinovaColors.danger : catColor).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
-                    _categoryIcon(category),
-                    size: 18,
-                    color: overBudget ? FinovaColors.danger : FinovaColors.navy,
+                    TransactionModel.iconForCategory(category, true),
+                    size: 21,
+                    color: overBudget ? FinovaColors.danger : catColor,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -422,37 +497,68 @@ class _BudgetTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(category, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      Text(
+                        category,
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          color: FinovaColors.navy,
+                        ),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         hasLimit
                             ? '${FinovaFormat.money(spent)} of ${FinovaFormat.money(limit)}'
-                            : '${FinovaFormat.money(spent)} spent · No limit',
-                        style: TextStyle(fontSize: 12.5, color: overBudget ? FinovaColors.danger : FinovaColors.muted),
+                            : '${FinovaFormat.money(spent)} spent · Tap to set limit',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: overBudget ? FinovaColors.danger : FinovaColors.muted,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ],
                   ),
                 ),
                 if (overBudget)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
                       color: FinovaColors.danger.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text('Over!', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: FinovaColors.danger)),
+                    child: const Text(
+                      'Over!',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: FinovaColors.danger),
+                    ),
+                  )
+                else if (hasLimit)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: catColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${(ratio * 100).round()}%',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: catColor),
+                    ),
                   ),
               ],
             ),
             if (hasLimit) ...[
               const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: ratio.clamp(0.0, 1.0),
-                  minHeight: 7,
-                  backgroundColor: FinovaColors.navySoft,
-                  valueColor: AlwaysStoppedAnimation(barColor),
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: ratio),
+                duration: const Duration(milliseconds: 550),
+                curve: Curves.easeOutCubic,
+                builder: (_, val, __) => ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: val,
+                    minHeight: 7,
+                    backgroundColor: FinovaColors.navySoft,
+                    valueColor: AlwaysStoppedAnimation(barColor),
+                  ),
                 ),
               ),
             ],
@@ -461,23 +567,8 @@ class _BudgetTile extends StatelessWidget {
       ),
     );
   }
-
-  IconData _categoryIcon(String cat) {
-    const map = {
-      'Food': Icons.restaurant_rounded,
-      'Transport': Icons.directions_bus_rounded,
-      'Shopping': Icons.shopping_bag_rounded,
-      'Bills': Icons.receipt_long_rounded,
-      'Medicine': Icons.medication_rounded,
-      'Education': Icons.school_rounded,
-      'Entertainment': Icons.movie_rounded,
-      'Others': Icons.category_rounded,
-    };
-    return map[cat] ?? Icons.category_rounded;
-  }
 }
 
-// ── Empty state ──
 class _EmptyBudgets extends StatelessWidget {
   const _EmptyBudgets({required this.onAdd, this.error});
 
@@ -496,19 +587,34 @@ class _EmptyBudgets extends StatelessWidget {
               ErrorBanner(message: error!),
               const SizedBox(height: 20),
             ],
-            const Icon(Icons.account_balance_wallet_outlined, size: 56, color: FinovaColors.muted),
-            const SizedBox(height: 14),
-            const Text('No budgets set', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy)),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: FinovaColors.emeraldSoft,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Icon(
+                Iconsax.wallet_2,
+                size: 36,
+                color: FinovaColors.emerald,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'No budgets set',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: FinovaColors.navy),
+            ),
             const SizedBox(height: 6),
             const Text(
               'Set monthly category limits to track and control your spending.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: FinovaColors.muted, height: 1.4),
+              style: TextStyle(color: FinovaColors.muted, height: 1.45),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             FinovaPrimaryButton(
               label: 'Set First Budget',
-              icon: Icons.add_rounded,
+              icon: Iconsax.add,
               onPressed: onAdd,
             ),
           ],
