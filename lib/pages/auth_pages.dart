@@ -62,6 +62,7 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
             ),
           ],
         ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -78,12 +79,16 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
                 child: CustomPaint(painter: _GoogleLogoPainter()),
               ),
               const SizedBox(width: 12),
-              const Text(
-                'Continue with Google',
-                style: TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  color: FinovaColors.navy,
+              const Flexible(
+                child: Text(
+                  'Continue with Google',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: FinovaColors.navy,
+                  ),
                 ),
               ),
             ],

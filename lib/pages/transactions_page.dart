@@ -90,9 +90,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final provider = context.watch<TransactionProvider>();
     final lowerQuery = _query.trim().toLowerCase();
 
-    final filtered = provider.transactions.where((t) {
+    final allForFilter = provider.transactions.where((t) {
       if (_filter == TxFilter.income && t.isExpense) return false;
       if (_filter == TxFilter.expense && !t.isExpense) return false;
+      return true;
+    }).toList();
+
+    final filtered = allForFilter.where((t) {
       if (lowerQuery.isEmpty) return true;
       return t.title.toLowerCase().contains(lowerQuery) ||
           t.category.toLowerCase().contains(lowerQuery) ||
@@ -170,262 +174,267 @@ class _TransactionsPageState extends State<TransactionsPage> {
             ),
           ),
       ],
-      child: Column(
-        children: [
-          Padding(
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-            child: Column(
-              children: [
-                // ── Summary Management Hero Card ──
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: heroColors,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: heroColors.first.withValues(alpha: 0.24),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  // ── Summary Management Hero Card ──
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: heroColors,
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            heroLabel,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '${filtered.length} items',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: heroColors.first.withValues(alpha: 0.24),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              heroLabel,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                lowerQuery.isEmpty
+                                    ? '${allForFilter.length} items'
+                                    : '${filtered.length} of ${allForFilter.length}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        FinovaAnimatedMoney(
+                          value: heroAmount,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.6,
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _HeroActionPill(
+                              icon: Iconsax.add,
+                              label: _filter == TxFilter.expense
+                                  ? 'Add Expense'
+                                  : 'Add Income',
+                              onTap: () => openPage(
+                                context,
+                                _filter == TxFilter.expense
+                                    ? const AddExpensePage()
+                                    : const AddIncomePage(),
+                              ),
+                            ),
+                            if (hasMatchingForFilter)
+                              _HeroActionPill(
+                                icon: Iconsax.trash,
+                                label: switch (_filter) {
+                                  TxFilter.income => 'Delete All Income',
+                                  TxFilter.expense => 'Delete All Expenses',
+                                  TxFilter.all => 'Delete All Transactions',
+                                },
+                                danger: true,
+                                onTap: _busy
+                                    ? null
+                                    : () {
+                                        switch (_filter) {
+                                          case TxFilter.income:
+                                            _confirmBulkDelete(
+                                              title: 'Delete All Income?',
+                                              message:
+                                                  'Are you sure you want to delete all recorded income entries?',
+                                              confirmLabel: 'Delete All',
+                                              action: () => provider.removeAllByType(
+                                                isExpense: false,
+                                              ),
+                                              successMessage:
+                                                  'All income entries deleted.',
+                                            );
+                                          case TxFilter.expense:
+                                            _confirmBulkDelete(
+                                              title: 'Delete All Expenses?',
+                                              message:
+                                                  'Are you sure you want to delete all recorded expense entries?',
+                                              confirmLabel: 'Delete All',
+                                              action: () => provider.removeAllByType(
+                                                isExpense: true,
+                                              ),
+                                              successMessage:
+                                                  'All expense entries deleted.',
+                                            );
+                                          case TxFilter.all:
+                                            _confirmBulkDelete(
+                                              title: 'Delete All Transactions?',
+                                              message:
+                                                  'Are you sure you want to delete every income and expense transaction?',
+                                              confirmLabel: 'Delete All',
+                                              action: () =>
+                                                  provider.clearAllTransactions(),
+                                              successMessage:
+                                                  'All transactions deleted.',
+                                            );
+                                        }
+                                      },
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: 'Search by title, category, or note...',
+                      prefixIcon: const Icon(Iconsax.search_normal_1),
+                      suffixIcon: _query.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Iconsax.close_circle),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 13,
                       ),
-                      const SizedBox(height: 6),
-                      FinovaAnimatedMoney(
-                        value: heroAmount,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.6,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(color: FinovaColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(color: FinovaColors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(18),
+                        borderSide: const BorderSide(
+                          color: FinovaColors.emeraldVibrant,
+                          width: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _HeroActionPill(
-                            icon: Iconsax.add,
-                            label: _filter == TxFilter.expense
-                                ? 'Add Expense'
-                                : 'Add Income',
-                            onTap: () => openPage(
-                              context,
-                              _filter == TxFilter.expense
-                                  ? const AddExpensePage()
-                                  : const AddIncomePage(),
-                            ),
-                          ),
-                          if (hasMatchingForFilter)
-                            _HeroActionPill(
-                              icon: Iconsax.trash,
-                              label: switch (_filter) {
-                                TxFilter.income => 'Delete All Income',
-                                TxFilter.expense => 'Delete All Expenses',
-                                TxFilter.all => 'Delete All Transactions',
-                              },
-                              danger: true,
-                              onTap: _busy
-                                  ? null
-                                  : () {
-                                      switch (_filter) {
-                                        case TxFilter.income:
-                                          _confirmBulkDelete(
-                                            title: 'Delete All Income?',
-                                            message:
-                                                'Are you sure you want to delete all recorded income entries?',
-                                            confirmLabel: 'Delete All',
-                                            action: () => provider.removeAllByType(
-                                              isExpense: false,
-                                            ),
-                                            successMessage:
-                                                'All income entries deleted.',
-                                          );
-                                        case TxFilter.expense:
-                                          _confirmBulkDelete(
-                                            title: 'Delete All Expenses?',
-                                            message:
-                                                'Are you sure you want to delete all recorded expense entries?',
-                                            confirmLabel: 'Delete All',
-                                            action: () => provider.removeAllByType(
-                                              isExpense: true,
-                                            ),
-                                            successMessage:
-                                                'All expense entries deleted.',
-                                          );
-                                        case TxFilter.all:
-                                          _confirmBulkDelete(
-                                            title: 'Delete All Transactions?',
-                                            message:
-                                                'Are you sure you want to delete every income and expense transaction?',
-                                            confirmLabel: 'Delete All',
-                                            action: () =>
-                                                provider.clearAllTransactions(),
-                                            successMessage:
-                                                'All transactions deleted.',
-                                          );
-                                      }
-                                    },
-                            ),
-                        ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      _FilterChip(
+                        label: 'All',
+                        selected: _filter == TxFilter.all,
+                        onTap: () => setState(() => _filter = TxFilter.all),
+                      ),
+                      const SizedBox(width: 8),
+                      _FilterChip(
+                        label: 'Income',
+                        selected: _filter == TxFilter.income,
+                        onTap: () => setState(() => _filter = TxFilter.income),
+                      ),
+                      const SizedBox(width: 8),
+                      _FilterChip(
+                        label: 'Expense',
+                        selected: _filter == TxFilter.expense,
+                        onTap: () => setState(() => _filter = TxFilter.expense),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _searchController,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: 'Search by title, category, or note...',
-                    prefixIcon: const Icon(Iconsax.search_normal_1),
-                    suffixIcon: _query.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Iconsax.close_circle),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
-                          )
-                        : null,
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 13,
+                ],
+              ),
+            ),
+          ),
+          if (filtered.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Iconsax.search_status,
+                      size: 52,
+                      color: FinovaColors.muted,
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: const BorderSide(color: FinovaColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: const BorderSide(color: FinovaColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(18),
-                      borderSide: const BorderSide(
-                        color: FinovaColors.emeraldVibrant,
-                        width: 1.5,
+                    const SizedBox(height: 12),
+                    Text(
+                      _filter == TxFilter.income
+                          ? 'No income entries'
+                          : _filter == TxFilter.expense
+                              ? 'No expense entries'
+                              : 'No matching transactions',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: FinovaColors.navy,
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _FilterChip(
-                      label: 'All',
-                      selected: _filter == TxFilter.all,
-                      onTap: () => setState(() => _filter = TxFilter.all),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'Income',
-                      selected: _filter == TxFilter.income,
-                      onTap: () => setState(() => _filter = TxFilter.income),
-                    ),
-                    const SizedBox(width: 8),
-                    _FilterChip(
-                      label: 'Expense',
-                      selected: _filter == TxFilter.expense,
-                      onTap: () => setState(() => _filter = TxFilter.expense),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Add a new entry or try another filter.',
+                      style: TextStyle(color: FinovaColors.muted),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: filtered.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Iconsax.search_status,
-                            size: 52,
-                            color: FinovaColors.muted,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            _filter == TxFilter.income
-                                ? 'No income entries'
-                                : _filter == TxFilter.expense
-                                    ? 'No expense entries'
-                                    : 'No matching transactions',
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: FinovaColors.navy,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Add a new entry or try another filter.',
-                            style: TextStyle(color: FinovaColors.muted),
-                          ),
-                        ],
-                      ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+              sliver: SliverList.builder(
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final tx = filtered[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: DismissibleTransaction(
+                      transaction: tx,
+                      onDelete: () => context.read<TransactionProvider>().remove(tx.id),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final tx = filtered[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: DismissibleTransaction(
-                          transaction: tx,
-                          onDelete: () => context.read<TransactionProvider>().remove(tx.id),
-                        ),
-                      );
-                    },
-                  ),
-          ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );

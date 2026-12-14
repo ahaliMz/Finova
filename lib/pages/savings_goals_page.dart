@@ -99,6 +99,8 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
   final _nameController = TextEditingController();
   final _targetController = TextEditingController();
   String _selectedIcon = 'savings';
+  String? _nameError;
+  String? _targetError;
 
   static const _iconOptions = {
     'savings': Iconsax.dollar_circle,
@@ -121,12 +123,12 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
   Future<void> _create() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      showFinovaMessage(context, 'Please enter a goal name.');
+      setState(() => _nameError = 'Please enter a goal name.');
       return;
     }
     final target = double.tryParse(_targetController.text.trim());
     if (target == null || target <= 0) {
-      showFinovaMessage(context, 'Please enter a valid positive target amount.');
+      setState(() => _targetError = 'Please enter a valid positive target amount.');
       return;
     }
     try {
@@ -141,7 +143,7 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
       showFinovaMessage(context, 'Goal "$name" created!');
     } catch (e) {
       if (!mounted) return;
-      showFinovaMessage(context, 'Could not create goal: $e');
+      setState(() => _targetError = 'Could not create goal: $e');
     }
   }
 
@@ -155,9 +157,13 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
           children: [
             TextField(
               controller: _nameController,
+              onChanged: (_) {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
               decoration: InputDecoration(
                 labelText: 'Goal name',
                 hintText: 'e.g. Emergency Fund',
+                errorText: _nameError,
                 filled: true,
                 fillColor: FinovaColors.navySoft,
                 border: OutlineInputBorder(
@@ -170,9 +176,13 @@ class _AddGoalDialogState extends State<_AddGoalDialog> {
             TextField(
               controller: _targetController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) {
+                if (_targetError != null) setState(() => _targetError = null);
+              },
               decoration: InputDecoration(
                 labelText: 'Target amount (৳)',
                 prefixText: '৳ ',
+                errorText: _targetError,
                 filled: true,
                 fillColor: FinovaColors.navySoft,
                 border: OutlineInputBorder(
@@ -237,6 +247,7 @@ class _AddMoneyDialog extends StatefulWidget {
 
 class _AddMoneyDialogState extends State<_AddMoneyDialog> {
   final _controller = TextEditingController();
+  String? _errorText;
 
   @override
   void dispose() {
@@ -247,7 +258,7 @@ class _AddMoneyDialogState extends State<_AddMoneyDialog> {
   Future<void> _add() async {
     final amount = double.tryParse(_controller.text.trim());
     if (amount == null || amount <= 0) {
-      showFinovaMessage(context, 'Please enter a valid positive amount.');
+      setState(() => _errorText = 'Please enter a valid positive amount.');
       return;
     }
     try {
@@ -261,7 +272,7 @@ class _AddMoneyDialogState extends State<_AddMoneyDialog> {
       );
     } catch (e) {
       if (!mounted) return;
-      showFinovaMessage(context, 'Could not update goal: $e');
+      setState(() => _errorText = 'Could not update goal: $e');
     }
   }
 
@@ -272,9 +283,13 @@ class _AddMoneyDialogState extends State<_AddMoneyDialog> {
       content: TextField(
         controller: _controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) {
+          if (_errorText != null) setState(() => _errorText = null);
+        },
         decoration: InputDecoration(
           labelText: 'Amount (৳)',
           prefixText: '৳ ',
+          errorText: _errorText,
           filled: true,
           fillColor: FinovaColors.navySoft,
           border: OutlineInputBorder(

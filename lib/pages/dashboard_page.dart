@@ -348,7 +348,7 @@ class DismissibleTransaction extends StatelessWidget {
   });
 
   final TransactionModel transaction;
-  final VoidCallback onDelete;
+  final Future<void> Function() onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -396,7 +396,15 @@ class DismissibleTransaction extends StatelessWidget {
           ],
         ),
       ),
-      onDismissed: (_) => onDelete(),
+      onDismissed: (_) async {
+        final messenger = ScaffoldMessenger.of(context);
+        try {
+          await onDelete();
+          showFinovaSnackBar(messenger, 'Transaction deleted.');
+        } catch (e) {
+          showFinovaSnackBar(messenger, 'Could not delete: $e');
+        }
+      },
       child: FinovaPressScale(
         onTap: () => openPage(context, TransactionDetailPage(transaction: transaction)),
         scaleDown: 0.985,

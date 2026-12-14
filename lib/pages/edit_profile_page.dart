@@ -68,7 +68,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
       } catch (_) {}
 
       await user?.updateDisplayName(name);
-      await user?.reload();
+      try {
+        await user?.reload();
+      } catch (_) {}
 
       await provider.updateProfile({
         'name': name,

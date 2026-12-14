@@ -9,9 +9,11 @@ import 'package:provider/provider.dart';
 import 'package:finova/main.dart';
 import 'package:finova/models/transaction_model.dart';
 import 'package:finova/pages/auth_pages.dart';
+import 'package:finova/pages/budget_page.dart';
 import 'package:finova/pages/dashboard_page.dart';
 import 'package:finova/pages/main_shell.dart';
 import 'package:finova/pages/privacy_policy_page.dart';
+import 'package:finova/pages/splash_page.dart';
 import 'package:finova/providers/transaction_provider.dart';
 import 'package:finova/services/db_service.dart';
 import 'package:finova/src/finova_shared.dart';
@@ -336,5 +338,42 @@ void main() {
 
     expect(find.text('Your Privacy Comes First'), findsOneWidget);
     expect(find.text('1. Information We Collect'), findsOneWidget);
+  });
+
+  testWidgets('SplashPage fits small 360x600 screens without overflow', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: SplashPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Track Smart, Save More'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('BudgetPage shows inline validation error inside Set Monthly Budget dialog', (
+    WidgetTester tester,
+  ) async {
+    final provider = TransactionProvider();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<TransactionProvider>.value(
+        value: provider,
+        child: const MaterialApp(home: BudgetPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Set First Budget'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set Monthly Budget'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please enter a valid positive amount.'), findsOneWidget);
   });
 }

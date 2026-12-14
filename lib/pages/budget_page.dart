@@ -135,6 +135,7 @@ class _AddBudgetDialog extends StatefulWidget {
 class _AddBudgetDialogState extends State<_AddBudgetDialog> {
   late String _selected;
   final _amountController = TextEditingController();
+  String? _errorText;
 
   @override
   void initState() {
@@ -151,7 +152,7 @@ class _AddBudgetDialogState extends State<_AddBudgetDialog> {
   Future<void> _save() async {
     final amount = double.tryParse(_amountController.text.trim());
     if (amount == null || amount <= 0) {
-      showFinovaMessage(context, 'Please enter a valid positive amount.');
+      setState(() => _errorText = 'Please enter a valid positive amount.');
       return;
     }
     try {
@@ -161,7 +162,7 @@ class _AddBudgetDialogState extends State<_AddBudgetDialog> {
       showFinovaMessage(context, 'Budget set for $_selected');
     } catch (e) {
       if (!mounted) return;
-      showFinovaMessage(context, 'Could not save budget: $e');
+      setState(() => _errorText = 'Could not save budget: $e');
     }
   }
 
@@ -194,9 +195,13 @@ class _AddBudgetDialogState extends State<_AddBudgetDialog> {
           TextField(
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) {
+              if (_errorText != null) setState(() => _errorText = null);
+            },
             decoration: InputDecoration(
               labelText: 'Monthly limit (৳)',
               prefixText: '৳ ',
+              errorText: _errorText,
               filled: true,
               fillColor: FinovaColors.navySoft,
               border: OutlineInputBorder(
@@ -235,6 +240,7 @@ class _EditBudgetDialog extends StatefulWidget {
 
 class _EditBudgetDialogState extends State<_EditBudgetDialog> {
   late final TextEditingController _controller;
+  String? _errorText;
 
   @override
   void initState() {
@@ -258,14 +264,14 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
       showFinovaMessage(context, '${widget.category} budget removed');
     } catch (e) {
       if (!mounted) return;
-      showFinovaMessage(context, 'Could not remove budget: $e');
+      setState(() => _errorText = 'Could not remove budget: $e');
     }
   }
 
   Future<void> _save() async {
     final amount = double.tryParse(_controller.text.trim());
     if (amount == null || amount <= 0) {
-      showFinovaMessage(context, 'Please enter a valid positive amount.');
+      setState(() => _errorText = 'Please enter a valid positive amount.');
       return;
     }
     try {
@@ -275,7 +281,7 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
       showFinovaMessage(context, '${widget.category} budget updated');
     } catch (e) {
       if (!mounted) return;
-      showFinovaMessage(context, 'Could not update budget: $e');
+      setState(() => _errorText = 'Could not update budget: $e');
     }
   }
 
@@ -286,9 +292,13 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
       content: TextField(
         controller: _controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        onChanged: (_) {
+          if (_errorText != null) setState(() => _errorText = null);
+        },
         decoration: InputDecoration(
           labelText: 'Monthly limit (৳)',
           prefixText: '৳ ',
+          errorText: _errorText,
           filled: true,
           fillColor: FinovaColors.navySoft,
           border: OutlineInputBorder(
